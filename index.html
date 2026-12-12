@@ -154,6 +154,8 @@
 
   .hello { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; margin-bottom: 12px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-weight: 800; font-size: 14px; text-align: center; }
   .hello .lan { position: static; margin: 0; flex: none; }
+  /* 画面の中に置く提灯は、上下の黒い帯が提灯自身の幅に収まるように基準を提灯にする（帯が横一杯に伸びる線になっていた） */
+  .hello .lan, .hl .lan, .present .lan, .ttl-a .lan { position: relative !important; }
   .keepcard { --sa: var(--card); --sb: var(--soft); position: relative; overflow: hidden; }
   .keepcard .ttl-a { justify-content: flex-start; font-size: 16px; margin-bottom: 4px; }
   .corner { position: absolute; top: 0; right: 0; width: 84px; height: 38px; border-bottom-left-radius: 30px; }
@@ -428,7 +430,7 @@
     <div class="present"><i class="lan" aria-hidden="true"></i>この画面をスタッフへご提示ください<i class="lan" aria-hidden="true"></i></div>
     <div class="ticket sg">
       <div class="lt" aria-hidden="true"><i class="lan" style="left:7.1%;top:2px"></i><i class="lan" style="left:21.4%;top:6px"></i><i class="lan" style="left:35.7%;top:8px"></i><i class="lan" style="left:50.0%;top:9px"></i><i class="lan" style="left:64.3%;top:8px"></i><i class="lan" style="left:78.6%;top:6px"></i><i class="lan" style="left:92.9%;top:2px"></i></div>
-      <div class="ribbon">ご注文大漁！</div>
+      <div class="ribbon">ご注文</div>
       <div class="no" id="d-no"></div>
       <div class="code"><span>確認<br>番号</span><b id="d-code"></b></div>
       <div class="big" id="d-main"></div>
@@ -691,9 +693,11 @@
   function renderDrink(key) {
     var p = state.pick[key], max = Math.min(p.go || 0, state.menu.goPerSho);
     if (p.drink != null && p.drink > max) p.drink = null;
-    var html = '<button type="button" class="chip" style="flex:1 1 100%" data-v="0" aria-pressed="' + (p.drink === 0) + '">キープのみ<small>今回は飲まない</small></button>';
+    var html = '';
     if (!p.go) html += '<p class="muted" style="margin:4px 0 0;flex-basis:100%;text-align:center">先に購入合数を選んでください。</p>';
     for (var g = 1; g <= max; g++) html += '<button type="button" class="chip lanb" data-v="' + g + '" aria-pressed="' + (p.drink === g) + '">' + g + '合</button>';
+    // 「キープのみ」は提灯の下の段に置く
+    html += '<button type="button" class="chip" style="flex:1 1 100%;margin-top:6px" data-v="0" aria-pressed="' + (p.drink === 0) + '">キープのみ<small>今回は飲まない</small></button>';
     $(key + '-drink').innerHTML = html;
   }
   function updatePrice(key) {
