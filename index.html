@@ -632,7 +632,7 @@
         return '<button type="button" class="chip" data-v="' + g + '">' + (sho ? (g / m.goPerSho) + '升' : g + '合') +
           (sho ? '<small>' + g + '合・お得</small>' : '') + '</button>';
       }).join('') + '</div>' +
-      '<label>今回お持ちする合数</label><div class="chips lpick" data-k="drink" id="' + key + '-drink"></div>' +
+      '<label style="margin-top:36px">今回は何合お持ちしますか？</label><div class="chips lpick" data-k="drink" id="' + key + '-drink"></div>' +
       '<div class="price hidden" id="' + key + '-price"></div>';
     renderRecent(key + '-other');
     renderDrink(key);
