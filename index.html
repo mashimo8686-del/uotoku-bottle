@@ -949,7 +949,7 @@
   // ---- LINE の中で開いたとき ----
   // 注文内容をお客様の発言としてトークに残す（お店からの送信ではないので通数はかかりません）
   function postToTalk(r) {
-    var v = r.view, lines = [LINE_ORDER_TAG, '確認番号 ' + v.code + '（伝票No.' + v.no + '）', v.head].concat(v.lines).concat(['残り ' + r.remain + '合', r.date]);
+    var v = r.view, lines = [LINE_ORDER_TAG, '確認番号 ' + v.code + '（伝票No.' + v.no + '）', v.head].concat(v.lines).concat(['残り ' + r.remain + '合', r.date, '', '▼注文・マイページはこちら', 'https://liff.line.me/' + LINE_CONFIG.liffId]);
     if (!window.liff || !liff.isInClient()) { $('d-mail').textContent = 'この画面をスタッフへご提示ください。'; return; }
     liff.sendMessages([{ type: 'text', text: lines.join('\n') }]).then(function () {
       $('d-mail').textContent = 'LINEのトークに注文内容を残しました。お店からの返信（確認番号と残量）も届きます。';
