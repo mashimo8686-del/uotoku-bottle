@@ -47,7 +47,7 @@
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .hd-in { position: relative; z-index: 2; max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 64px; }
   .ttl { flex: 1; text-align: center; padding-left: 64px; }
-  .ttl .shop { font-size: 12px; letter-spacing: .12em; opacity: .9; }
+  .ttl .shop { display: none; } /* 看板の上の小さい「うお徳」は出さない（LINEの上部に店名が出るため） */
   .ttl h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.2; letter-spacing: .04em; text-shadow: 0 2px 0 var(--accent-deep); }
   .ttl .hd-sub { font-size: 12px; font-weight: 700; margin-top: 2px; }
   .ttl .logo { display: none; }
