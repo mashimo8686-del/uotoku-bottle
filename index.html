@@ -151,6 +151,8 @@
   .bk small { display: block; font-size: 12px; color: var(--sub); line-height: 1.4; }
   .frame .bk small { color: #6b6258; }
   .bk.empty { opacity: .5; }
+  /* ホームの見本カードに「サンプル」の透かし文字 */
+  #home-eg::after { content: "サンプル"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 54px; font-weight: 900; letter-spacing: .12em; color: rgba(207,47,40,.26); transform: rotate(-18deg); pointer-events: none; z-index: 2; }
 
   .hello { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; margin-bottom: 12px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-weight: 800; font-size: 14px; text-align: center; }
   .hello .lan { position: static; margin: 0; flex: none; }
@@ -499,7 +501,7 @@
 
   function $(id) { return document.getElementById(id); }
   function fillHomeExample() {
-    $('home-eg').innerHTML = bottleCard('黒霧島', 7, 10, '残り 7合 / 10合（1升）') + bottleCard('吉四六', 4, 10, '残り 4合 / 10合（1升）');
+    $('home-eg').innerHTML = bottleCard('黒霧島', 7, 10, '残り 7合 / 10合（1升）') + bottleCard('二階堂', 4, 10, '残り 4合 / 10合（1升）');
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function idLabel(id) { return String(id).indexOf('line:') === 0 ? 'LINEでご登録' : id; }
@@ -962,7 +964,7 @@
     call('lineLogin', liff.getIDToken()).then(function (r) {
       state.token = r.token; state.registered = r.registered;
       if (r.registered) return loadMyPage();
-      state.lineName = r.name; show('v-home');
+      state.lineName = r.name; openNew(); // LINEで未登録の人は、いきなり新規登録画面を開く
     }, function (e) { $('main').innerHTML = '<div class="msg err">' + esc(errText(e)) + '</div>'; });
   }
   function startLine() {
