@@ -192,10 +192,9 @@
   :root[data-theme="dark"] .chip.bc[aria-pressed="true"] small { color: var(--accent-sub); }
   .lpick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; }
   .chip.lanb { position: relative; flex: 0 0 54px; min-width: 0; width: 54px; height: 64px; padding: 0; border: 0; border-radius: 50% / 44%; color: #fff; font-size: 17px; font-weight: 800;
-    background: radial-gradient(circle at 50% 42%, #f27a5e 0 18%, #d8392c 58%, #9c1810 100%); box-shadow: 0 3px 0 rgba(0,0,0,.18); }
-  .chip.lanb::before, .chip.lanb::after { content: ""; position: absolute; left: 12px; right: 12px; height: 6px; background: #24160f; border-radius: 2px; }
-  .chip.lanb::before { top: -3px; } .chip.lanb::after { bottom: -3px; }
-  .chip.lanb[aria-pressed="true"] { background: radial-gradient(circle at 50% 42%, #fff3c2 0 20%, #ffb347 45%, #e2452f 100%); color: #3a0e08; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--accent), 0 0 18px rgba(255,160,60,.8); }
+    background: radial-gradient(circle at 50% 22%, #bfe6ff 0 10%, #4aa8e6 45%, #1c6aa8 100%); box-shadow: 0 3px 0 rgba(0,0,0,.18); text-shadow: 0 1px 2px rgba(0,40,80,.45); }
+  /* 合数ボタンはスカイブルーの立体の丸（提灯の黒い帯はなし） */
+  .chip.lanb[aria-pressed="true"] { background: radial-gradient(circle at 50% 38%, #ffffff 0 20%, #9fdcff 50%, #1f6fae 100%); color: #0b2e4d; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px #1f6fae, 0 0 18px rgba(80,180,255,.8); }
   .chip.lanb small { color: inherit; font-size: 10px; }
   .chip.lanb:disabled { opacity: .3; }
   .summary { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 12px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); font-size: 14px; }
