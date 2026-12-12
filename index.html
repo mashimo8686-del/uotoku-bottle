@@ -197,6 +197,8 @@
   .chip.lanb[aria-pressed="true"] { background: radial-gradient(circle at 50% 38%, #ffffff 0 20%, #9fdcff 50%, #1f6fae 100%); color: #0b2e4d; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px #1f6fae, 0 0 18px rgba(80,180,255,.8); }
   .chip.lanb small { color: inherit; font-size: 10px; }
   .chip.lanb:disabled { opacity: .3; }
+  .chip.lanb.keep { flex: 0 0 92px; width: 92px; height: 92px; border-radius: 50%; font-size: 15px; line-height: 1.2; margin-top: 4px; }
+  .chip.lanb.keep small { font-size: 10px; margin-top: 3px; }
   .summary { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 12px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); font-size: 14px; }
   .summary img { width: 58px; height: auto; flex: none; }
   .summary b { font-size: 16px; }
@@ -696,7 +698,7 @@
     if (!p.go) html += '<p class="muted" style="margin:4px 0 0;flex-basis:100%;text-align:center">先に購入合数を選んでください。</p>';
     for (var g = 1; g <= max; g++) html += '<button type="button" class="chip lanb" data-v="' + g + '" aria-pressed="' + (p.drink === g) + '">' + g + '合</button>';
     // 「キープのみ」は提灯の下の段に置く
-    html += '<button type="button" class="chip" style="flex:1 1 100%;margin-top:6px" data-v="0" aria-pressed="' + (p.drink === 0) + '">キープのみ<small>今回は飲まない</small></button>';
+    html += '<span style="flex-basis:100%;height:0"></span><button type="button" class="chip lanb keep" data-v="0" aria-pressed="' + (p.drink === 0) + '">キープ<br>のみ<small>今回は飲まない</small></button>';
     $(key + '-drink').innerHTML = html;
   }
   function updatePrice(key) {
