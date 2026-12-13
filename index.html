@@ -887,7 +887,7 @@
     var go = state.pick.o.go;
     $('o-sum').innerHTML = '<img src="' + MASCOT.hero + '" alt="">' + (name && go
       ? '<div>今回のご注文：<br><b>' + esc(name) + ' ' + go + '合</b> お持ちします！<br><small class="muted">（キープ残り：' + (remain - go) + '合）</small></div>'
-      : '<div>' + (name ? '何合お持ちするか、提灯を選んでください。' : 'まず、飲むボトルを選んでください。') + '</div>');
+      : '<div>' + (name ? '何合お持ちするか、上から選んでください。' : 'まず、飲むボトルを選んでください。') + '</div>');
   }
   document.addEventListener('click', function (ev) {
     var btn = ev.target.closest('#o-bottles .chip, #o-go .chip'); if (!btn || btn.disabled) return;
