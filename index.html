@@ -263,7 +263,7 @@
   .msg.err { background: var(--err-bg); color: var(--err-ink); }
   .msg.info { background: var(--ok-bg); color: var(--ok); }
   #d-mail { white-space: pre-line; }
-  .welcome { white-space: pre-line; font-size: 14px; }
+  .welcome { font-size: 14px; }
   .hidden { display: none !important; }
   .spinner { position: fixed; inset: 0; background: var(--veil); display: grid; place-items: center; z-index: 10; font-size: 14px; color: var(--sub); }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
@@ -344,9 +344,7 @@
   <!-- 新規登録 -->
   <section id="v-new" class="hidden">
     <div class="card">
-      <p class="welcome">この度は、うお徳のトクトクボトルキープのご登録ありがとうございます！
-ボトルキープスペースがホント限界なんです。そこでリアルボトルよりも安いキープが良いというお客様を待っておりました。
-それでは以下にご登録が終わりましたら、スタッフへ画面をご提示ください。</p>
+      <p class="welcome"><span class="ph">この度は、</span><span class="ph">うお徳のトクトクボトルキープの</span><span class="ph">ご登録ありがとうございます！</span><br><span class="ph">ボトルキープスペースが</span><span class="ph">ホント限界なんです。</span><span class="ph">そこでリアルボトルよりも</span><span class="ph">安いキープが良いという</span><span class="ph">お客様を待っておりました。</span><br><span class="ph">それでは以下に</span><span class="ph">ご登録が終わりましたら、</span><span class="ph">スタッフへ画面を</span><span class="ph">ご提示ください。</span></p>
     </div>
     <form class="card" id="f-new" onsubmit="submitNew(event)">
       <h2>ご登録</h2>
@@ -362,9 +360,9 @@
       <div class="terms" id="n-terms">
         <h3>ご利用にあたって</h3>
         <ol>
-          <li>残量は、アプリの記録を正とします。</li>
-          <li>お支払いいただいた代金は、返金できません。</li>
-          <li>閉店や銘柄の変更のときは、残り分の扱いをお店からご案内します。</li>
+          <li><span class="ph">残量は、</span><span class="ph">アプリの記録を正とします。</span></li>
+          <li><span class="ph">お支払いいただいた代金は、</span><span class="ph">返金できません。</span></li>
+          <li><span class="ph">閉店や銘柄の変更のときは、</span><span class="ph">残り分の扱いを</span><span class="ph">お店からご案内します。</span></li>
         </ol>
         <label class="agree"><input type="checkbox" id="n-agree"> 同意する</label>
       </div>
