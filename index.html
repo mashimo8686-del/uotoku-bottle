@@ -409,11 +409,7 @@
       <p class="rpick-name" id="rp-name"></p>
       <p class="rpick-sub" id="rp-sub"></p>
       <div class="rpick-row" id="rp-shelf"></div>
-      <label for="rp-cust">お客様のアプリにつなげる</label>
-      <select id="rp-cust"></select>
-      <div id="rp-msg"></div>
-      <button class="btn" type="button" onclick="linkReal()">このお客様につなげる<i aria-hidden="true">›</i></button>
-      <button class="btn ghost" type="button" onclick="show('v-real')">探し直す</button>
+      <button class="btn navy" type="button" onclick="show('v-real')">探し直す</button>
     </div>
   </section>
 
@@ -1063,7 +1059,7 @@
     call('staffMarkServed', state.staffToken, no, on).then(loadStaff, function (e) { alert(errText(e)); });
   }
 
-  // ---- リアルボトル（お店の棚にある紙のボトル）※見本：スタッフ専用・いまはダミーデータで見た目だけ ----
+  // ---- リアルボトル（お店の棚にある紙のボトル）※見本：スタッフが棚の場所を探すだけ（お客様のアプリとはつながない）。いまはダミーデータで見た目だけ ----
   // 本番では台帳スプレッドシートの新シート「リアルボトル」から読み、写真はGoogleドライブに置く想定
   // 合言葉はこの画面のコードに書かず、Apps Script 側で照合する（公開ページなので、コードに書くと誰でも読めてしまう）
   var REAL_EG = [
@@ -1074,7 +1070,6 @@
     { id: 'RB-005', name: 'まるやま商店', yomi: 'まるやましょうてん', kind: '二階堂', shelf: 'B-4', note: '会社のボトル' },
     { id: 'RB-006', name: 'ヤマちゃん', yomi: 'やまちゃん', kind: '黒霧島', shelf: 'C-1', note: 'ニックネーム' }
   ];
-  var CUST_EG = ['うお徳 太郎', '山田 花子', 'とっちゃん'];
   function hira(s) { return String(s || '').trim().toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   function realHit(r, q) { q = hira(q); return !!q && (hira(r.yomi).indexOf(q) === 0 || hira(r.name).indexOf(q) === 0 || r.shelf.toLowerCase().indexOf(q) === 0); }
   function realById(id) { return REAL_EG.filter(function (r) { return r.id === id; })[0]; }
@@ -1106,14 +1101,7 @@
     $('rp-name').textContent = r.name;
     $('rp-sub').textContent = r.kind + (r.note ? '・' + r.note : '');
     $('rp-shelf').innerHTML = shelfBadge(r, true);
-    $('rp-cust').innerHTML = '<option value="">（つなげるお客様を選ぶ）</option>' + CUST_EG.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
-    msg('rp-msg', '');
     show('v-real-pick');
-  }
-  function linkReal() {
-    var c = $('rp-cust').value;
-    if (!c) return msg('rp-msg', 'つなげるお客様を選んでください。');
-    msg('rp-msg', '見本なので記録はしません。本番では、' + c + ' 様のマイページにこのボトルが出ます。', 'info');
   }
   // 見本の画面を開く（?look=reg / top / pass / real / pick）。データは読み書きしない
   var MENU_EG = { shopName: 'うお徳', goPerSho: 10, maxGo: 30, bottles: [{ name: '黒霧島', goPrice: 500, shoPrice: 4000 }, { name: '二階堂', goPrice: 500, shoPrice: 4000 }] };
