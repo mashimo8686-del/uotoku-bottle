@@ -395,8 +395,8 @@
   <section id="v-real" class="hidden">
     <div class="card">
       <label for="r-q" style="margin-top:0">ボトルのお名前</label>
-      <input id="r-q" class="rsearch" type="search" placeholder="例）と" autocomplete="off" oninput="renderReal()">
-      <p class="muted" style="margin:6px 0 0"><span class="two"><span class="ph">頭の1文字だけでも探せます。</span><span class="ph">会社名・ニックネームでもOK。</span></span></p>
+      <input id="r-q" class="rsearch" type="search" placeholder="例）と　k" autocomplete="off" oninput="renderReal()">
+      <p class="muted" style="margin:6px 0 0"><span class="two"><span class="ph">ひらがなかアルファベットを</span><span class="ph">1文字入れると、一覧が出ます。</span><br><span class="ph">漢字の名前は、よみで出ます。</span></span></p>
       <div class="rlist" id="r-list"></div>
       <button class="btn ghost" type="button" onclick="show('v-top')">トップへ戻る</button>
     </div>
@@ -1068,9 +1068,12 @@
     { id: 'RB-003', name: '徳田', yomi: 'とくだ', kind: '吉四六', shelf: 'C-3', note: '' },
     { id: 'RB-004', name: '中村', yomi: 'なかむら', kind: '黒霧島', shelf: 'A-5', note: '' },
     { id: 'RB-005', name: 'まるやま商店', yomi: 'まるやましょうてん', kind: '二階堂', shelf: 'B-4', note: '会社のボトル' },
-    { id: 'RB-006', name: 'ヤマちゃん', yomi: 'やまちゃん', kind: '黒霧島', shelf: 'C-1', note: 'ニックネーム' }
+    { id: 'RB-006', name: 'ヤマちゃん', yomi: 'やまちゃん', kind: '黒霧島', shelf: 'C-1', note: 'ニックネーム' },
+    { id: 'RB-007', name: 'ABC商事', yomi: 'えーびーしーしょうじ', kind: '二階堂', shelf: 'D-2', note: '会社のボトル' },
+    { id: 'RB-008', name: 'KEN', yomi: 'けん', kind: '黒霧島', shelf: 'D-5', note: 'ニックネーム' },
+    { id: 'RB-009', name: '富田', yomi: 'とみた', kind: '二階堂', shelf: 'A-1', note: '' }
   ];
-  function hira(s) { return String(s || '').trim().toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
+  function hira(s) { return String(s || '').trim().replace(/[\uff01-\uff5e]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   function realHit(r, q) { q = hira(q); return !!q && (hira(r.yomi).indexOf(q) === 0 || hira(r.name).indexOf(q) === 0); }
   function realById(id) { return REAL_EG.filter(function (r) { return r.id === id; })[0]; }
   function realPhoto(r, lg) {
@@ -1089,7 +1092,8 @@
   function renderReal() {
     var q = $('r-q').value.trim();
     if (!q) { $('r-list').innerHTML = ''; return; }
-    var hits = REAL_EG.filter(function (r) { return realHit(r, q); });
+    // 漢字の名前は「よみ」で、アルファベットの名前は名前そのもので引く。並びは名前順
+    var hits = REAL_EG.filter(function (r) { return realHit(r, q); }).sort(function (a, b) { return hira(a.yomi || a.name).localeCompare(hira(b.yomi || b.name), 'ja'); });
     $('r-list').innerHTML = hits.length ? hits.map(function (r) {
       return '<button type="button" class="rb" onclick="pickReal(\'' + r.id + '\')">' + realPhoto(r) +
         '<span><b>' + esc(r.name) + '</b><small>' + esc(r.kind) + (r.note ? '・' + esc(r.note) : '') + '</small></span>' + shelfBadge(r) + '</button>';
