@@ -103,10 +103,10 @@
 
   /* ---- 本文 ---- */
   main { max-width: 560px; margin: 0 auto; padding-top: 14px; padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  body[data-v="v-home"] { --sa: #1b2b4f; --sb: #1f3159; }
-  body[data-v="v-home"] { background: var(--navy); }
-  body[data-v="v-home"] main { max-width: none; background-color: var(--navy); }
-  body[data-v="v-home"] main > section { max-width: 528px; margin: 0 auto; }
+  body[data-v="v-home"], body[data-v="v-top"] { --sa: #1b2b4f; --sb: #1f3159; }
+  body[data-v="v-home"], body[data-v="v-top"] { background: var(--navy); }
+  body[data-v="v-home"] main, body[data-v="v-top"] main { max-width: none; background-color: var(--navy); }
+  body[data-v="v-home"] main > section, body[data-v="v-top"] main > section { max-width: 528px; margin: 0 auto; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; margin-bottom: 14px; }
   h2 { font-size: 17px; margin: 0 0 12px; }
   h3 { font-size: 15px; margin: 18px 0 8px; }
@@ -294,6 +294,45 @@
   .tabbar button[aria-current="page"] { color: #fff; background: var(--accent); }
   .tabbar button:disabled { opacity: .35; }
   .tabbar button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+  /* ---- リアルボトル（お店の棚にある紙のボトル）※見本 ---- */
+  .top-hello { color: var(--navy-ink); text-align: left; font-size: 15px; font-weight: 800; margin: 4px 2px 14px; }
+  .entry button.big2 { grid-template-columns: 52px 1fr 16px; min-height: 96px; padding: 16px 14px; }
+  .entry button.big2 svg { width: 52px; height: 52px; }
+  .entry button.big2 b { font-size: 19px; }
+  .entry button.big2 span { font-size: 13px; }
+  .rsearch { font-size: 20px; padding: 14px; letter-spacing: .04em; }
+  .rlist { display: grid; gap: 10px; margin-top: 12px; }
+  .rb { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 10px; text-align: left;
+    border: 2px solid var(--line); border-radius: 14px; background: var(--field); color: var(--ink); }
+  .rb b { display: block; font-size: 17px; line-height: 1.3; }
+  .rb.txt { grid-template-columns: 1fr 16px; padding: 14px; }
+  .rb .chev { font-style: normal; font-size: 24px; color: var(--sub); line-height: 1; }
+  .rb small { display: block; color: var(--sub); font-size: 12px; line-height: 1.4; }
+  .rb mark { background: #ffe08a; color: inherit; border-radius: 3px; padding: 0 1px; }
+  .shelf { display: grid; justify-items: center; padding: 4px 8px 6px; border-radius: 10px; background: var(--navy); color: var(--navy-ink); border: 2px solid var(--gold); line-height: 1.1; }
+  .shelf small { color: var(--gold); font-size: 10px; font-weight: 800; }
+  .shelf b { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: .04em; color: #fff; }
+  .shelf.lg { padding: 6px 18px 10px; }
+  .shelf.lg b { font-size: 40px; }
+  .shelf.lg small { font-size: 13px; }
+  /* 写真（見本では瓶の絵＋名札で代用） */
+  .rphoto { position: relative; width: 76px; height: 96px; border-radius: 10px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center;
+    background: linear-gradient(#5b4b3c, #2c241d); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+  .rphoto img, .rphoto svg { height: 88%; width: auto; max-width: 70%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .rphoto .fuda { position: absolute; left: 50%; top: 46%; transform: translateX(-50%) rotate(-4deg); background: #fffaf0; color: #15192a; border: 1px solid #b9a57f;
+    font-family: var(--brush); font-weight: 800; font-size: 11px; line-height: 1.15; padding: 2px 4px; writing-mode: vertical-rl; max-height: 50%; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .rphoto.lg { width: 100%; height: 240px; }
+  .rphoto.lg .fuda { font-size: 20px; padding: 6px 7px; }
+  .rphoto .ph-eg { position: absolute; top: 6px; left: 6px; font-size: 10px; color: #fff; background: rgba(0,0,0,.45); padding: 1px 6px; border-radius: 99px; }
+  .rpick-name { text-align: center; margin: 4px 0 2px; font-size: 22px; font-weight: 800; }
+  .rpick-sub { text-align: center; color: var(--sub); font-size: 13px; margin: 0 0 12px; }
+  .rpick-row { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .note-box { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--soft); font-size: 13px; }
+  .ticket .wait { display: inline-block; margin: 8px 0 4px; padding: 4px 14px; border-radius: 99px; background: #fff3cd; color: #8a5a00; border: 1.5px solid #e0b04a; font-size: 14px; font-weight: 800; }
+  .ticket .rphoto { margin: 8px auto 0; }
+  .ok-btn { font-size: 13px; padding: 8px 12px; border-radius: 8px; border: 0; background: var(--ok); color: #fff; font-weight: 800; white-space: nowrap; }
+  .wait-tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: #fff3cd; color: #8a5a00; border: 1px solid #e0b04a; }
 </style>
 </head>
 <body>
@@ -336,6 +375,53 @@
     <p class="home-note"><span class="two"><span class="ph">ご注文後に表示される画面</span><span class="ph">（またはLINEのトーク）を</span><br><span class="ph">スタッフへご提示ください。</span></span></p>
   </section>
 
+  <!-- 登録後のトップ（2択）※見本 -->
+  <section id="v-top" class="hidden">
+    <p class="top-hello" id="top-hello"></p>
+    <div class="entry">
+      <button class="primary big2" onclick="openBuy()"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 3h8v7l4 5v20a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V15l4-5z" fill="#fff" stroke="#8f1d18" stroke-width="1.5" stroke-linejoin="round"/><rect x="14" y="19" width="12" height="11" rx="1" fill="#f2c200"/><path d="M30 6v8M26 10h8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg><div><b>ボトルキープを始める</b><span>新しくボトルを買って、残りはスマホで</span></div><i class="chev" aria-hidden="true">›</i></button>
+      <button class="big2" onclick="openReal()"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 4h7v6l3 4v20a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V14l3-4z" fill="#f3e6cc" stroke="#c9a467" stroke-width="1.5" stroke-linejoin="round"/><rect x="10" y="18" width="9" height="10" rx="1" fill="#fff" stroke="#c9a467"/><circle cx="27" cy="22" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M32 27l5 5" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg><div><b>リアルボトルを探す</b><span>お店の棚にある、あなたのボトル</span></div><i class="chev" aria-hidden="true">›</i></button>
+    </div>
+    <p class="home-note"><span class="two"><span class="ph">リアルボトルを飲み切ったら、</span><span class="ph">次はボトルキープでどうぞ。</span></span></p>
+  </section>
+
+  <!-- リアルボトルを探す ※見本 -->
+  <section id="v-real" class="hidden">
+    <div class="card">
+      <label for="r-q" style="margin-top:0">ボトルのお名前</label>
+      <input id="r-q" class="rsearch" type="search" placeholder="例）と" autocomplete="off" oninput="renderReal()">
+      <p class="muted" style="margin:6px 0 0"><span class="two"><span class="ph">頭の1文字だけでも探せます。</span><span class="ph">会社名・ニックネームでもOK。</span></span></p>
+      <div class="rlist" id="r-list"></div>
+      <button class="btn ghost" type="button" onclick="show('v-top')">戻る</button>
+    </div>
+  </section>
+
+  <!-- リアルボトルの確認 ※見本 -->
+  <section id="v-real-pick" class="hidden">
+    <div class="card">
+      <div id="rp-photo"></div>
+      <p class="rpick-name" id="rp-name"></p>
+      <p class="rpick-sub" id="rp-sub"></p>
+      <div class="rpick-row" id="rp-shelf"></div>
+      <button class="btn" type="button" onclick="claimReal()">これが私のボトルです<i aria-hidden="true">›</i></button>
+      <button class="btn ghost" type="button" onclick="show('v-real')">ちがう（探し直す）</button>
+    </div>
+  </section>
+
+  <!-- お店の人の確認待ち ※見本 -->
+  <section id="v-real-wait" class="hidden">
+    <div class="present"><i class="lan" aria-hidden="true"></i><span class="two"><span class="ph">この画面を</span><span class="ph">スタッフへご提示ください</span></span><i class="lan" aria-hidden="true"></i></div>
+    <div class="ticket">
+      <div class="ribbon">リアルボトル</div>
+      <div><span class="wait">お店の確認待ち</span></div>
+      <div id="rw-photo"></div>
+      <div class="big" id="rw-name"></div>
+      <dl id="rw-detail"></dl>
+    </div>
+    <div class="msg info"><span class="two"><span class="ph">スタッフが確認すると、</span><span class="ph">マイページにボトルが出ます。</span></span></div>
+    <button class="btn navy" type="button" onclick="show('v-top')">トップへ戻る</button>
+  </section>
+
   <!-- 送信中（注文ボタンを押した直後） -->
   <section id="v-sending" class="hidden">
     <div class="card sending"><img data-m="hero" alt=""><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><p id="sending-text">ご注文を送っています…</p></div>
@@ -367,7 +453,7 @@
         <label class="agree"><input type="checkbox" id="n-agree"> 同意する</label>
       </div>
       <div id="n-msg"></div>
-      <button class="btn" type="submit">登録して注文する</button>
+      <button class="btn" type="submit" id="n-submit">登録して注文する</button>
       <button class="btn ghost" type="button" onclick="show('v-home')">戻る</button>
     </form>
   </section>
@@ -445,7 +531,7 @@
       <div id="b-bottle"></div>
       <div id="b-msg"></div>
       <button class="btn" type="submit">購入する</button>
-      <button class="btn ghost" type="button" onclick="show('v-my')">戻る</button>
+      <button class="btn ghost" type="button" onclick="show(state.preview ? 'v-top' : 'v-my')">戻る</button>
     </form>
   </section>
 
@@ -490,6 +576,7 @@
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" onclick="staffTab('orders', this)">注文台帳</button>
       <button role="tab" aria-selected="false" onclick="staffTab('customers', this)">お客様・残量</button>
+      <button role="tab" aria-selected="false" data-t="real" onclick="staffTab('real', this)">リアルボトル</button>
     </div>
     <input id="s-q" type="search" placeholder="確認番号・伝票No・名前・メール・ボトル名で検索" oninput="renderStaff()" onchange="remember('s-q'); renderRecent('s-q')">
     <div class="card" style="margin-top:12px;overflow-x:auto" id="s-body"></div>
@@ -519,7 +606,7 @@
   setTimeout(fillHomeExample, 0);
 
   var state = { menu: null, token: null, staffToken: null, my: null, staff: null, staffTab: 'orders', pick: {} };
-  var VIEWS = ['v-home', 'v-sending', 'v-new', 'v-login', 'v-forgot', 'v-my', 'v-order', 'v-buy', 'v-done', 'v-staff-login', 'v-staff'];
+  var VIEWS = ['v-home', 'v-top', 'v-real', 'v-real-pick', 'v-real-wait', 'v-sending', 'v-new', 'v-login', 'v-forgot', 'v-my', 'v-order', 'v-buy', 'v-done', 'v-staff-login', 'v-staff'];
 
   function $(id) { return document.getElementById(id); }
   function fillHomeExample() {
@@ -533,14 +620,16 @@
     'v-home': ['<span>トクトク</span><span>ボトルキープ</span>', ''], 'v-sending': ['ただいま送信中', ''], 'v-new': ['ご登録', 'ボトルを買ってキープを始める'],
     'v-login': ['常連のお客様', 'ログイン'], 'v-forgot': ['生年月日の再設定', ''], 'v-my': ['マイページ', '（キープ残量・履歴）'],
     'v-order': ['キープから注文', ''], 'v-buy': ['ボトルを購入', ''], 'v-done': ['<span class="two">ご注文ありがとう<br>ございます！</span>', ''],
-    'v-staff-login': ['スタッフ画面', ''], 'v-staff': ['スタッフ画面', '注文台帳・残量']
+    'v-staff-login': ['スタッフ画面', ''], 'v-staff': ['スタッフ画面', '注文台帳・残量'],
+    'v-top': ['<span>トクトク</span><span>ボトルキープ</span>', ''], 'v-real': ['リアルボトルを探す', 'お店の棚にあるボトル'],
+    'v-real-pick': ['このボトルですか？', ''], 'v-real-wait': ['リアルボトル', 'お店の確認待ち']
   };
   function show(id) {
     VIEWS.forEach(function (v) { $(v).classList.toggle('hidden', v !== id); });
     document.body.setAttribute('data-v', id);
     var h = HEAD[id] || HEAD['v-home'];
-    $('hd').classList.toggle('big', id === 'v-home');
-    $('hd-title').innerHTML = h[0]; $('hd-sub').textContent = h[1];
+    $('hd').classList.toggle('big', id === 'v-home' || id === 'v-top');
+    $('hd-title').innerHTML = h[0]; $('hd-sub').textContent = (state.preview && id === 'v-new') ? '' : h[1];
     window.scrollTo(0, 0); renderNav(id);
     $(id).querySelectorAll('input[id]').forEach(function (el) { renderRecent(el.id); });
   }
@@ -615,6 +704,7 @@
   // google.script.run を Promise で呼ぶ
   function call(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
+    if (state.preview) return Promise.reject(new Error('見本の画面なので、送信はしません。'));
     if ($('v-sending').classList.contains('hidden')) $('spin').classList.remove('hidden');
     if (IS_LINE) return lineCall(fn, args);
     return new Promise(function (resolve, reject) {
@@ -743,7 +833,13 @@
   }
 
   // ---- 新規 ----
-  function openNew() { $('f-new').reset(); if (state.lineName) $('n-name').value = state.lineName; bottlePicker('n-bottle', 'n'); msg('n-msg', ''); show('v-new'); }
+  function openNew() {
+    $('f-new').reset(); if (state.lineName) $('n-name').value = state.lineName; bottlePicker('n-bottle', 'n'); msg('n-msg', '');
+    // 見本：新しい流れでは登録は名前と同意だけ。ボトルは登録後のトップで選ぶ
+    $('n-bottle').classList.toggle('hidden', !!state.preview);
+    $('n-submit').textContent = state.preview ? '登録する' : '登録して注文する';
+    show('v-new');
+  }
 
   // 注文ボタンを押したらフォームを閉じて送信中の表示に切り替え、失敗したときだけフォームに戻す
   function send(fromView, msgId, text, run) {
@@ -758,6 +854,7 @@
 
   function submitNew(ev) {
     ev.preventDefault(); msg('n-msg', '');
+    if (state.preview) { if (!$('n-agree').checked) return msg('n-msg', '「ご利用にあたって」をお読みいただき、「同意する」にチェックを入れてください。'); return openLook('top'); }
     var form;
     try { form = pickedForm('n'); } catch (e) { return msg('n-msg', e.message); }
     if (!$('n-agree').checked) { $('n-terms').scrollIntoView({ block: 'center' }); return msg('n-msg', '「ご利用にあたって」をお読みいただき、「同意する」にチェックを入れてください。'); }
@@ -956,6 +1053,7 @@
     var q = $('s-q').value.trim().toLowerCase(), d = state.staff;
     if (!d) return;
     var hit = function (s) { return !q || s.toLowerCase().indexOf(q) >= 0; };
+    if (state.staffTab === 'real') { $('s-body').innerHTML = renderStaffReal(q); return; }
     if (state.staffTab === 'orders') {
       $('s-body').innerHTML = historyTable(d.history.filter(function (h) { return hit(h.no + ' ' + h.code + ' ' + h.name + ' ' + h.email + ' ' + h.bottleName); }), true);
     } else {
@@ -970,6 +1068,81 @@
   }
   function toggleServed(no, on) {
     call('staffMarkServed', state.staffToken, no, on).then(loadStaff, function (e) { alert(errText(e)); });
+  }
+
+  // ---- リアルボトル（お店の棚にある紙のボトル）※見本：いまはダミーデータで見た目だけ ----
+  // 本番では台帳スプレッドシートの新シート「リアルボトル」から読み、写真はGoogleドライブに置く想定
+  var REAL_EG = [
+    { id: 'RB-001', name: '東海建設', yomi: 'とうかいけんせつ', kind: '黒霧島', shelf: 'A-2', note: '会社のボトル' },
+    { id: 'RB-002', name: 'とっちゃん', yomi: 'とっちゃん', kind: '二階堂', shelf: 'B-1', note: 'ニックネーム' },
+    { id: 'RB-003', name: '徳田', yomi: 'とくだ', kind: '吉四六', shelf: 'C-3', note: '' },
+    { id: 'RB-004', name: '中村', yomi: 'なかむら', kind: '黒霧島', shelf: 'A-5', note: '' },
+    { id: 'RB-005', name: 'まるやま商店', yomi: 'まるやましょうてん', kind: '二階堂', shelf: 'B-4', note: '会社のボトル' },
+    { id: 'RB-006', name: 'ヤマちゃん', yomi: 'やまちゃん', kind: '黒霧島', shelf: 'C-1', note: 'ニックネーム' }
+  ];
+  var REAL_WAIT_EG = [{ id: 'RB-002', who: 'とっちゃん', at: '12/14 19:42' }];
+  function hira(s) { return String(s || '').trim().toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
+  function realHit(r, q) { q = hira(q); return !!q && (hira(r.yomi).indexOf(q) === 0 || hira(r.name).indexOf(q) === 0); }
+  function realById(id) { return REAL_EG.filter(function (r) { return r.id === id; })[0]; }
+  function realPhoto(r, lg) {
+    return '<div class="rphoto' + (lg ? ' lg' : '') + '">' + (lg ? '<span class="ph-eg">写真の見本</span>' : '') + bottleSvg(r.kind) + '<span class="fuda">' + esc(r.name) + '</span></div>';
+  }
+  function shelfBadge(r, lg) { return '<span class="shelf' + (lg ? ' lg' : '') + '"><small>棚</small><b>' + esc(r.shelf) + '</b></span>'; }
+  function openReal() { $('r-q').value = ''; renderReal(); show('v-real'); }
+  function renderReal() {
+    var q = $('r-q').value.trim();
+    if (!q) { $('r-list').innerHTML = ''; return; }
+    var hits = REAL_EG.filter(function (r) { return realHit(r, q); });
+    $('r-list').innerHTML = hits.length ? hits.map(function (r) {
+      // お客様の画面には写真と棚番号を出さない（他の人のボトルを探し当てられないように）
+      return '<button type="button" class="rb txt" onclick="pickReal(\'' + r.id + '\')">' +
+        '<span><b>' + esc(r.name) + '</b><small>' + esc(r.kind) + (r.note ? '・' + esc(r.note) : '') + '</small></span><i class="chev" aria-hidden="true">›</i></button>';
+    }).join('') : '<p class="muted" style="text-align:center;margin:8px 0 0"><span class="two"><span class="ph">見つかりませんでした。</span><span class="ph">スタッフにお声がけください。</span></span></p>';
+  }
+  function pickReal(id) {
+    var r = realById(id); state.realPick = r;
+    $('rp-photo').innerHTML = '';
+    $('rp-name').textContent = r.name;
+    $('rp-sub').textContent = r.kind + (r.note ? '・' + r.note : '');
+    $('rp-shelf').innerHTML = '<div class="note-box"><span class="two"><span class="ph">お店の人がボトルを確認してから、</span><span class="ph">あなたのアプリにつなげます。</span></span></div>';
+    show('v-real-pick');
+  }
+  function claimReal() {
+    var r = state.realPick || REAL_EG[0];
+    $('rw-photo').innerHTML = '';
+    $('rw-name').textContent = r.name;
+    $('rw-detail').innerHTML = '<dt>銘柄</dt><dd>' + esc(r.kind) + '</dd>' +
+      '<dt>お客様</dt><dd>' + esc(state.lineName || 'うお徳 太郎') + ' 様</dd><dt>日時</dt><dd>12/14 19:42</dd>';
+    show('v-real-wait');
+  }
+  function renderStaffReal(q) {
+    var hit = function (r) { return !q || realHit(r, q) || r.shelf.toLowerCase().indexOf(q) === 0; };
+    var wait = REAL_WAIT_EG.filter(function (w) { return !w.done; });
+    var row = function (r, right, sub) {
+      return '<div class="rb" style="cursor:default">' + realPhoto(r) + '<span><b>' + esc(r.name) + '</b><small>' + sub + '</small></span>' + right + '</div>';
+    };
+    return '<h3 style="margin-top:0">確認待ち <span class="wait-tag">' + wait.length + '件</span></h3>' +
+      (wait.length ? '<div class="rlist" style="margin-top:0">' + wait.map(function (w) {
+        var r = realById(w.id);
+        return row(r, '<span style="display:grid;gap:6px;justify-items:end">' + shelfBadge(r) + '<button class="ok-btn" onclick="okReal(\'' + w.id + '\')">確認した</button></span>',
+          esc(r.kind) + '<br>' + esc(w.who) + ' 様が「私のボトル」と選択・' + esc(w.at));
+      }).join('') + '</div>' : '<p class="muted">確認待ちはありません。</p>') +
+      '<h3>棚のボトル（頭文字・棚番号で検索）</h3><div class="rlist" style="margin-top:0">' +
+      REAL_EG.filter(hit).map(function (r) { return row(r, shelfBadge(r), esc(r.kind) + (r.note ? '・' + esc(r.note) : '')); }).join('') + '</div>';
+  }
+  function okReal(id) { REAL_WAIT_EG.forEach(function (w) { if (w.id === id) w.done = true; }); renderStaff(); }
+  // 見本の画面を開く（?look=top / real / pick / wait / staff / reg）。データは読み書きしない
+  var MENU_EG = { shopName: 'うお徳', goPerSho: 10, maxGo: 30, bottles: [{ name: '黒霧島', goPrice: 500, shoPrice: 4000 }, { name: '二階堂', goPrice: 500, shoPrice: 4000 }] };
+  function openLook(look) {
+    state.preview = true; state.menu = MENU_EG; state.lineName = 'うお徳 太郎';
+    $('top-hello').innerHTML = '<span class="two"><span class="ph">ようこそ、</span><span class="ph">' + esc(state.lineName) + ' 様！</span></span>';
+    if (look === 'reg') { openNew(); return true; }
+    if (look === 'top') { show('v-top'); return true; }
+    if (look === 'real') { openReal(); $('r-q').value = 'と'; renderReal(); return true; }
+    if (look === 'pick') { pickReal('RB-001'); return true; }
+    if (look === 'wait') { state.realPick = realById('RB-002'); claimReal(); return true; }
+    if (look === 'staff') { state.staff = { history: [], customers: [] }; staffTab('real', document.querySelector('.tabs button[data-t="real"]')); show('v-staff'); document.querySelector('main').classList.add('wide'); return true; }
+    return false;
   }
 
   // ---- LINE の中で開いたとき ----
@@ -996,6 +1169,7 @@
     // ?look=home / ?look=new を付けると、LINEにつながずに見た目だけ確かめられる（データは読み書きしない）
     var look = (location.search.match(/[?&]look=(\w+)/) || [])[1];
     if (look === 'new') { $('n-account').classList.add('hidden'); show('v-new'); return; }
+    if (look && openLook(look)) { $('n-account').classList.add('hidden'); $('n-email').required = false; $('n-bday').required = false; return; }
     if (!LINE_CONFIG.liffId || look) {
       show('v-home');
       $('v-home').insertAdjacentHTML('afterbegin', '<div class="msg info" style="margin:0 0 14px">これは本番用のファイルなので、ここでは見た目だけ表示しています。Apps Script の公開URLか、LINEの中で開くと動きます。操作はお試し版で試せます。</div>');
