@@ -396,7 +396,7 @@
     <div class="card">
       <label for="r-q" style="margin-top:0">ボトルのお名前</label>
       <input id="r-q" class="rsearch" type="search" placeholder="例）と　k" autocomplete="off" oninput="renderReal()">
-      <p class="muted" style="margin:6px 0 0"><span class="two"><span class="ph">ひらがなかアルファベットを</span><span class="ph">1文字入れると、一覧が出ます。</span><br><span class="ph">漢字の名前は、よみで出ます。</span></span></p>
+      <p class="muted" style="margin:6px 0 0"><span class="two"><span class="ph">ひらがなかアルファベットを1文字入れると、</span><span class="ph">その文字で始まるボトルが出ます。</span><br><span class="ph">漢字の名前は、よみで出ます。</span></span></p>
       <div class="rlist" id="r-list"></div>
       <button class="btn ghost" type="button" onclick="show('v-top')">トップへ戻る</button>
     </div>
@@ -1071,7 +1071,10 @@
     { id: 'RB-006', name: 'ヤマちゃん', yomi: 'やまちゃん', kind: '黒霧島', shelf: 'C-1', note: 'ニックネーム' },
     { id: 'RB-007', name: 'ABC商事', yomi: 'えーびーしーしょうじ', kind: '二階堂', shelf: 'D-2', note: '会社のボトル' },
     { id: 'RB-008', name: 'KEN', yomi: 'けん', kind: '黒霧島', shelf: 'D-5', note: 'ニックネーム' },
-    { id: 'RB-009', name: '富田', yomi: 'とみた', kind: '二階堂', shelf: 'A-1', note: '' }
+    { id: 'RB-009', name: '富田', yomi: 'とみた', kind: '二階堂', shelf: 'A-1', note: '' },
+    { id: 'RB-010', name: '青木', yomi: 'あおき', kind: '黒霧島', shelf: 'B-2', note: '' },
+    { id: 'RB-011', name: 'アキちゃん', yomi: 'あきちゃん', kind: '二階堂', shelf: 'C-4', note: 'ニックネーム' },
+    { id: 'RB-012', name: '朝日物産', yomi: 'あさひぶっさん', kind: '黒霧島', shelf: 'D-1', note: '会社のボトル' }
   ];
   function hira(s) { return String(s || '').trim().replace(/[\uff01-\uff5e]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   function realHit(r, q) { q = hira(q); return !!q && (hira(r.yomi).indexOf(q) === 0 || hira(r.name).indexOf(q) === 0); }
