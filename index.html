@@ -164,6 +164,12 @@
   .bk small { display: block; font-size: 12px; color: var(--sub); line-height: 1.4; }
   .frame .bk small { color: #6b6258; }
   .bk.empty { opacity: .5; }
+  /* 残量：mlを大きく、その下に水割りの杯数 */
+  .bk .ml { display: block; margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+  .bk .ml b { display: inline; font-size: 24px; margin: 0 1px; }
+  .bk .cup { display: block; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .frame .bk .ml { color: #2a2420; }
+  .frame .bk .cup { color: #6b6258; }
   /* ホームの見本カードに「サンプル」の透かし文字 */
   #home-eg::after { content: "サンプル"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 54px; font-weight: 900; letter-spacing: .12em; color: rgba(207,47,40,.26); transform: rotate(-18deg); pointer-events: none; z-index: 2; }
 
@@ -214,6 +220,9 @@
   .chip.lanb:disabled { opacity: .3; }
   .chip.lanb.keep { flex: 0 0 92px; width: 92px; height: 92px; border-radius: 50%; font-size: 15px; line-height: 1.2; margin-top: 4px; }
   .chip.lanb.keep small { font-size: 10px; margin-top: 3px; }
+  /* ml の丸ボタン（100ml・水割り約3杯分） */
+  .chip.lanb.ml { flex: 0 0 92px; width: 92px; height: 92px; border-radius: 50%; font-size: 18px; line-height: 1.15; }
+  .chip.lanb.ml small { font-size: 11px; margin-top: 3px; font-weight: 700; }
   .summary { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 12px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); font-size: 14px; }
   .summary img { width: 58px; height: 58px; border-radius: 50%; flex: none; }
   .summary b { font-size: 16px; }
@@ -365,7 +374,7 @@
     <div class="frame sg">
       <span class="eg">表示の例</span>
       <h2 class="ttl-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 14c0 4 4 7 8 7s8-3 8-7"/></svg> キープ中のボトル</h2>
-      <p class="lead"><span class="two"><span class="ph">1合から買えて、</span><span class="ph">1升（10合）ならおトク。</span><br><span class="ph">残りはいつでもスマホで。</span></span></p>
+      <p class="lead"><span class="two"><span class="ph">100ml（水割り約3杯分）から買えて、</span><span class="ph">1800mlのボトルならおトク。</span><br><span class="ph">残りはいつでもスマホで。</span></span></p>
       <div class="bgrid" id="home-eg"></div>
       <p class="foot"><span class="two"><span class="ph">ご注文は画面下の</span><span class="ph">「キープから注文」からどうぞ！</span></span></p>
     </div>
@@ -509,7 +518,7 @@
     <form class="card" onsubmit="submitOrder(event)">
       <p class="q" id="o-q1">どのボトルから飲みますか？</p>
       <div class="bpick" id="o-bottles" role="group" aria-labelledby="o-q1"></div>
-      <p class="q" id="o-q2" style="margin-top:20px">何合注文しますか？</p>
+      <p class="q" id="o-q2" style="margin-top:20px">何ml注文しますか？</p>
       <div class="lpick" id="o-go" role="group" aria-labelledby="o-q2"></div>
       <div class="summary" id="o-sum"></div>
       <div id="o-msg"></div>
@@ -603,7 +612,7 @@
 
   function $(id) { return document.getElementById(id); }
   function fillHomeExample() {
-    $('home-eg').innerHTML = bottleCard('黒霧島', 7, 10, '残り 7合 / 10合（1升）') + bottleCard('二階堂', 4, 10, '残り 4合 / 10合（1升）');
+    $('home-eg').innerHTML = bottleCard('黒霧島', 600, 1800) + bottleCard('二階堂', 1080, 1800);
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function idLabel(id) { return String(id).indexOf('line:') === 0 ? 'LINEでご登録' : id; }
@@ -728,20 +737,20 @@
   function bottlePicker(holder, key) {
     state.pick[key] = { bottle: '', go: 0, drink: null };
     var m = state.menu;
-    var goOpts = [];
-    for (var g = 1; g < m.goPerSho; g++) goOpts.push(g);
-    for (var s = m.goPerSho; s <= m.maxGo; s += m.goPerSho) goOpts.push(s);
+    // 量はすべて ml で持つ（go＝買う量、drink＝今回お持ちする量）。100ml単位と、1800mlのボトル単位
+    var goOpts = m.smallMl.slice();
+    for (var s = m.bottleMl; s <= m.maxMl; s += m.bottleMl) goOpts.push(s);
     $(holder).innerHTML =
       '<label>購入ボトル</label><div class="chips bpick" data-k="bottle">' +
-      m.bottles.map(function (b) { return '<button type="button" class="chip bc" data-v="' + esc(b.name) + '">' + bottleSvg(b.name) + esc(b.name) + '<small>1合 ' + yen(b.goPrice) + '・1升 ' + yen(b.shoPrice) + '</small></button>'; }).join('') +
+      m.bottles.map(function (b) { return '<button type="button" class="chip bc" data-v="' + esc(b.name) + '">' + bottleSvg(b.name) + esc(b.name) + '<small>100ml ' + yen(b.unitPrice) + '・' + m.bottleMl + 'ml ' + yen(b.bottlePrice) + '</small></button>'; }).join('') +
       '</div><div class="hidden" id="' + key + '-otherbox"><input id="' + key + '-other" type="text" maxlength="40" placeholder="ボトル名を入力" style="margin-top:8px"></div>' +
-      '<label>購入合数</label><div class="chips" data-k="go">' +
+      '<label>購入する量</label><div class="chips" data-k="go">' +
       goOpts.map(function (g) {
-        var sho = g % m.goPerSho === 0;
-        return '<button type="button" class="chip" data-v="' + g + '">' + (sho ? (g / m.goPerSho) + '升' : g + '合') +
-          (sho ? '<small>' + g + '合・お得</small>' : '') + '</button>';
+        var btl = g % m.bottleMl === 0;
+        return '<button type="button" class="chip" data-v="' + g + '">' + (btl ? (g / m.bottleMl > 1 ? g / m.bottleMl + '本（' + g + 'ml）' : g + 'ml') : g + 'ml') +
+          '<small>水割り約' + cups(g) + '杯分' + (btl ? '・お得' : '') + '</small></button>';
       }).join('') + '</div>' +
-      '<label style="margin-top:36px">今回は何合お持ちしますか？</label><div class="chips lpick" data-k="drink" id="' + key + '-drink"></div>' +
+      '<label style="margin-top:36px">今回は何mlお持ちしますか？</label><div class="chips lpick" data-k="drink" id="' + key + '-drink"></div>' +
       '<div class="price hidden" id="' + key + '-price"></div>';
     renderRecent(key + '-other');
     renderDrink(key);
@@ -785,43 +794,50 @@
     }
     return '<svg class="bt" viewBox="0 0 60 140" aria-hidden="true">' + art + '</svg>';
   }
-  function bottleCard(name, remain, total, sub, empty) {
+  // 水割りの杯数（100mlで約3杯）
+  function cups(ml) { return Math.round(ml * ((state.menu && state.menu.cupsPer100) || 3) / 100); }
+  function mlText(ml) { return ml + 'ml'; }
+  function bottleCard(name, remain, total, empty) {
     var pct = total ? Math.max(0, Math.min(100, Math.round(remain / total * 100))) : 0;
     return '<div class="bk' + (empty ? ' empty' : '') + '"><div class="bk-art">' + bottleSvg(name) +
-      '<div class="tube"><i style="height:' + pct + '%"></i></div><span class="badge">' + (empty ? '飲み切り' : '残り' + remain + '合') + '</span></div>' +
-      '<b>' + esc(name) + '</b><small>' + sub + '</small></div>';
+      '<div class="tube"><i style="height:' + pct + '%"></i></div></div>' +
+      '<b>' + esc(name) + '</b>' +
+      (empty ? '<span class="ml">飲み切り</span>' : '<span class="ml">残り<b>' + remain + '</b>ml</span><span class="cup">水割り約' + cups(remain) + '杯分</span>') +
+      '<small>' + mlText(total) + 'のボトル</small></div>';
   }
-  function goText(g) { var p = state.menu ? state.menu.goPerSho : 10; return g % p === 0 ? g + '合（' + g / p + '升）' : g + '合'; }
+  function goText(g) { var b = state.menu ? state.menu.bottleMl : 1800; return g % b === 0 && g / b > 1 ? (g / b) + '本（' + mlText(g) + '）' : mlText(g); }
   function menuItem(name) {
     var item = null;
     state.menu.bottles.forEach(function (b) { if (b.name === name) item = b; });
     return item;
   }
-  // 購入した合数の中から、今回お持ちする分を選ぶ（0＝キープのみ）
+  // 買う量の中から、今回お持ちする分を選ぶ（0＝キープのみ）。100ml・200ml・300ml
   function renderDrink(key) {
-    var p = state.pick[key], max = Math.min(p.go || 0, state.menu.goPerSho);
+    var p = state.pick[key], max = p.go || 0;
     if (p.drink != null && p.drink > max) p.drink = null;
     var html = '';
-    if (!p.go) html += '<p class="muted" style="margin:4px 0 0;flex-basis:100%;text-align:center">先に購入合数を選んでください。</p>';
-    for (var g = 1; g <= max; g++) html += '<button type="button" class="chip lanb" data-v="' + g + '" aria-pressed="' + (p.drink === g) + '">' + g + '合</button>';
-    // 「キープのみ」は提灯の下の段に置く
+    if (!p.go) html += '<p class="muted" style="margin:4px 0 0;flex-basis:100%;text-align:center">先に購入する量を選んでください。</p>';
+    state.menu.orderMl.forEach(function (g) {
+      if (g <= max) html += '<button type="button" class="chip lanb ml" data-v="' + g + '" aria-pressed="' + (p.drink === g) + '">' + g + 'ml<small>水割り<br>約' + cups(g) + '杯分</small></button>';
+    });
+    // 「キープのみ」は下の段に置く
     html += '<span style="flex-basis:100%;height:0"></span><button type="button" class="chip lanb keep" data-v="0" aria-pressed="' + (p.drink === 0) + '">キープ<br>のみ<small>今回は飲まない</small></button>';
     $(key + '-drink').innerHTML = html;
   }
   function updatePrice(key) {
-    var p = state.pick[key], el = $(key + '-price'), item = menuItem(p.bottle), per = state.menu.goPerSho;
+    var p = state.pick[key], el = $(key + '-price'), item = menuItem(p.bottle), m = state.menu;
     if (!item || !p.go) { el.classList.add('hidden'); return; }
-    var price = Math.floor(p.go / per) * item.shoPrice + (p.go % per) * item.goPrice, full = p.go * item.goPrice;
+    var price = Math.floor(p.go / m.bottleMl) * item.bottlePrice + (p.go % m.bottleMl) / 100 * item.unitPrice, full = p.go / 100 * item.unitPrice;
     el.classList.remove('hidden');
-    el.innerHTML = '<span>お会計' + (full > price ? '<br><small class="muted">1合ずつより ' + yen(full - price) + ' お得</small>' : '') +
-      (p.drink != null ? '<br><small class="muted">今回 ' + p.drink + '合、キープ残り ' + (p.go - p.drink) + '合</small>' : '') + '</span><b>' + yen(price) + '</b>';
+    el.innerHTML = '<span>お会計' + (full > price ? '<br><small class="muted">100mlずつより ' + yen(full - price) + ' お得</small>' : '') +
+      (p.drink != null ? '<br><small class="muted">今回 ' + mlText(p.drink) + '、キープ残り ' + mlText(p.go - p.drink) + '</small>' : '') + '</span><b>' + yen(price) + '</b>';
   }
   function pickedForm(key) {
     var p = state.pick[key];
-    if (!p || !$(key + '-other')) { bottlePicker(key === 'n' ? 'n-bottle' : 'b-bottle', key); throw new Error('ボトルと合数を選んでください。'); }
+    if (!p || !$(key + '-other')) { bottlePicker(key === 'n' ? 'n-bottle' : 'b-bottle', key); throw new Error('ボトルと量を選んでください。'); }
     if (!p.bottle) throw new Error('ボトルを選んでください。');
-    if (!p.go) throw new Error('購入合数を選んでください。');
-    if (p.drink == null) throw new Error('今回お持ちする合数を選んでください（飲まない場合は「キープのみ」）。');
+    if (!p.go) throw new Error('購入する量を選んでください。');
+    if (p.drink == null) throw new Error('今回お持ちする量を選んでください（飲まない場合は「キープのみ」）。');
     return { bottle: p.bottle, otherName: $(key + '-other').value, go: p.go, drink: p.drink };
   }
 
@@ -915,7 +931,10 @@
   function logout() { state.token = null; state.my = null; store('tok', null); show('v-home'); }
 
   function loadMyPage() {
-    return call('getMyPage', state.token).then(function (my) {
+    if (state.preview) { renderMy(MY_EG); return Promise.resolve(); } // 見本：見本データで表示
+    return call('getMyPage', state.token).then(renderMy, function (e) { if (!handleExpired(e)) alert(errText(e)); });
+  }
+  function renderMy(my) {
       state.my = my;
       if (!my.bottles.length) { // まだボトルを買っていない人は、登録後のトップを出す
         $('top-hello').innerHTML = '<span class="two"><span class="ph">ようこそ、</span><span class="ph">' + esc(my.name) + ' 様！</span></span>';
@@ -927,12 +946,11 @@
       $('my-bottles').className = keep.length ? 'bgrid' : '';
       $('my-bottles').innerHTML = (keep.length ? '' : '<p class="muted">キープ中のボトルはありません。</p>') +
         keep.concat(empty.slice(0, keep.length ? 2 : 0)).map(function (b) {
-          return bottleCard(b.bottleName, b.remain, b.total, '残り ' + b.remain + '合 / ' + goText(b.total), b.remain <= 0);
+          return bottleCard(b.bottleName, b.remain, b.total, b.remain <= 0);
         }).join('');
       $('btn-order').disabled = !keep.length;
       $('my-history').innerHTML = historyList(my.history);
       show('v-my');
-    }, function (e) { if (!handleExpired(e)) alert(errText(e)); });
   }
 
   // お客様向けの履歴（日付・内容・提供済み）
@@ -940,7 +958,7 @@
     if (!list.length) return '<p class="muted">履歴はまだありません。</p>';
     return '<ul class="hl">' + list.map(function (h) {
       var md = String(h.date).replace(/^\d{4}\//, '').split(' ')[0];
-      var what = h.type === 'ボトル購入' ? 'ボトル購入 ' + goText(h.go) + (h.price ? ' ' + yen(h.price) : '') : esc(h.type) + ' ' + h.go + '合（残り' + h.remain + '合）';
+      var what = h.type === 'ボトル購入' ? 'ボトル購入 ' + goText(h.go) + (h.price ? ' ' + yen(h.price) : '') : esc(h.type) + ' ' + mlText(h.go) + '（残り' + mlText(h.remain) + '）';
       return '<li><i class="lan" aria-hidden="true"></i><span class="dt">' + esc(md) + '</span><span>' + what +
         '<small>' + esc(h.bottleName) + '・No.' + h.no + (h.code ? '・確認番号 ' + esc(h.code) : '') + '</small></span>' +
         '<span class="tag' + (h.served ? ' on' : '') + '">' + (h.served ? '提供済' : '受付') + '</span></li>';
@@ -949,11 +967,11 @@
   function historyTable(list, staff) {
     if (!list.length) return '<p class="muted">履歴はまだありません。</p>';
     return '<table class="hist' + (staff ? ' staff' : '') + '"><tr>' + (staff ? '<th>No.</th><th>確認番号</th><th>お客様</th>' : '') +
-      '<th>内容</th><th class="r">合数</th><th class="r">金額</th><th class="r">残り</th>' + (staff ? '<th></th>' : '') + '</tr>' +
+      '<th>内容</th><th class="r">量</th><th class="r">金額</th><th class="r">残り</th>' + (staff ? '<th></th>' : '') + '</tr>' +
       list.map(function (h) {
         return '<tr>' + (staff ? '<td>' + h.no + '</td><td><b class="ck">' + esc(h.code || '-') + '</b></td><td>' + esc(h.name) + '<br><small class="muted">' + esc(idLabel(h.email)) + '</small></td>' : '') +
           '<td><b>' + esc(h.bottleName) + '</b><br><small class="muted">' + esc(h.type) + '・' + esc(h.date) + (staff ? '' : '・No.' + h.no) + '</small></td>' +
-          '<td class="r">' + h.go + '合</td><td class="r">' + (h.price ? yen(h.price) : '-') + '</td><td class="r">' + h.remain + '合</td>' +
+          '<td class="r">' + mlText(h.go) + '</td><td class="r">' + (h.price ? yen(h.price) : '-') + '</td><td class="r">' + mlText(h.remain) + '</td>' +
           (staff ? '<td><button class="served' + (h.served ? ' on' : '') + '" onclick="toggleServed(' + h.no + ',' + !h.served + ')">' + (h.served ? '提供済' : '未提供') + '</button></td>' : '') +
           '</tr>';
       }).join('') + '</table>';
@@ -965,7 +983,7 @@
     state.pick.o = { bottle: keep.length === 1 ? keep[0].id : '', go: 0 };
     $('o-bottles').innerHTML = keep.map(function (b) {
       return '<button type="button" class="chip bc" data-v="' + esc(b.id) + '" aria-pressed="' + (state.pick.o.bottle === b.id) + '">' +
-        bottleSvg(b.bottleName) + esc(b.bottleName) + '<small>残り' + b.remain + '合</small></button>';
+        bottleSvg(b.bottleName) + esc(b.bottleName) + '<small>残り' + mlText(b.remain) + '<br>水割り約' + cups(b.remain) + '杯分</small></button>';
     }).join('');
     renderOrderGo();
     msg('o-msg', '');
@@ -974,16 +992,18 @@
   function renderOrderGo() {
     var remain = 0, name = '';
     state.my.bottles.forEach(function (b) { if (b.id === state.pick.o.bottle) { remain = b.remain; name = b.bottleName; } });
-    var html = '';
-    for (var g = 1; g <= Math.max(5, Math.min(remain, 10)); g++) {
-      html += '<button type="button" class="chip lanb" data-v="' + g + '"' + (g > remain ? ' disabled' : '') +
-        ' aria-pressed="' + (state.pick.o.go === g) + '">' + g + '合</button>';
-    }
+    var html = '', opts = state.menu.orderMl.slice();
+    // 残りが100mlに満たないときは「残り全部」を出す（1合＝180mlで直した分の端数など）
+    if (remain > 0 && remain < opts[0]) opts = [remain];
+    opts.forEach(function (g) {
+      html += '<button type="button" class="chip lanb ml" data-v="' + g + '"' + (g > remain ? ' disabled' : '') +
+        ' aria-pressed="' + (state.pick.o.go === g) + '">' + g + 'ml<small>' + (g < 100 ? '残り全部' : '水割り') + '<br>約' + cups(g) + '杯分</small></button>';
+    });
     $('o-go').innerHTML = html;
     var go = state.pick.o.go;
     $('o-sum').innerHTML = '<img src="' + MASCOT.hero + '" alt="">' + (name && go
-      ? '<div>今回のご注文：<br><b>' + esc(name) + ' ' + go + '合</b> お持ちします！<br><small class="muted">（キープ残り：' + (remain - go) + '合）</small></div>'
-      : '<div>' + (name ? '何合お持ちするか、上から選んでください。' : 'まず、飲むボトルを選んでください。') + '</div>');
+      ? '<div>今回のご注文：<br><b>' + esc(name) + ' ' + mlText(go) + '</b> お持ちします！<br><small class="muted">（キープ残り：' + mlText(remain - go) + '・水割り約' + cups(remain - go) + '杯分）</small></div>'
+      : '<div>' + (name ? '何mlお持ちするか、上から選んでください。' : 'まず、飲むボトルを選んでください。') + '</div>');
   }
   document.addEventListener('click', function (ev) {
     var btn = ev.target.closest('#o-bottles .chip, #o-go .chip'); if (!btn || btn.disabled) return;
@@ -997,20 +1017,22 @@
   function submitOrder(ev) {
     ev.preventDefault(); msg('o-msg', '');
     if (!state.pick.o.bottle) return msg('o-msg', 'ボトルを選んでください。');
-    if (!state.pick.o.go) return msg('o-msg', '合数を選んでください。');
+    if (!state.pick.o.go) return msg('o-msg', '量を選んでください。');
+    if (state.preview) return showDone(doneEg('キープから注文', state.pick.o.bottle, state.pick.o.go));
     send('v-order', 'o-msg', 'ご注文を送っています…', function () {
       return call('orderFromKeep', state.token, state.pick.o.bottle, state.pick.o.go).then(showDone);
     });
   }
 
   // ---- 追加購入 ----
-  function backFromBuy() { if (state.preview || (state.my && !state.my.bottles.length)) return show('v-top'); show('v-my'); }
+  function backFromBuy() { if ((state.preview && !state.my) || (state.my && !state.my.bottles.length)) return show('v-top'); show('v-my'); }
   function backFromStaff() { if (state.preview || !state.token) return show('v-top'); loadMyPage(); }
   function openBuy() { bottlePicker('b-bottle', 'b'); msg('b-msg', ''); show('v-buy'); }
   function submitBuy(ev) {
     ev.preventDefault(); msg('b-msg', '');
     var form;
     try { form = pickedForm('b'); } catch (e) { return msg('b-msg', e.message); }
+    if (state.preview) return showDone(doneEg('ボトル購入', form.bottle, form.go, form.drink));
     send('v-buy', 'b-msg', 'ご注文を送っています…', function () {
       return call('buyBottle', state.token, form).then(function (r) { remember('b-other'); showDone(r); });
     });
@@ -1018,7 +1040,7 @@
 
   // ---- 完了画面 ----
   function showDone(r) {
-    state.my = null; // 残量が変わったので次に開くときに読み直す
+    if (!state.preview) state.my = null; // 残量が変わったので次に開くときに読み直す
     $('d-mail').textContent = '確認メールをお送りしました。\n過去の履歴もメールに記載しています。';
     if (IS_LINE) postToTalk(r);
     $('d-main').textContent = r.view.head;
@@ -1026,9 +1048,9 @@
     $('d-code').textContent = r.view.code;
     $('d-detail').innerHTML =
       '<dt>お名前</dt><dd>' + esc(r.name) + ' 様</dd>' +
-      (r.type === 'ボトル購入' ? '<dt>購入</dt><dd>' + r.go + '合　' + yen(r.price) + '</dd>' : '') +
-      '<dt>今回</dt><dd>' + (r.drink ? r.drink + '合お持ちします' : 'キープのみ') + '</dd>' +
-      '<dt>残り</dt><dd>' + r.remain + '合</dd>' +
+      (r.type === 'ボトル購入' ? '<dt>購入</dt><dd>' + goText(r.go) + '　' + yen(r.price) + '</dd>' : '') +
+      '<dt>今回</dt><dd>' + (r.drink ? mlText(r.drink) + 'お持ちします' : 'キープのみ') + '</dd>' +
+      '<dt>残り</dt><dd>' + mlText(r.remain) + '（水割り約' + cups(r.remain) + '杯分）</dd>' +
       '<dt>日時</dt><dd>' + esc(r.date) + '</dd>';
     show('v-done');
   }
@@ -1061,7 +1083,7 @@
       $('s-body').innerHTML = list.length ? list.map(function (c) {
         return '<div class="bottle" style="align-items:flex-start"><div class="nm">' + esc(c.name) + '<small>' + esc(idLabel(c.email)) + '・' + esc(c.registered) + ' 登録</small></div>' +
           '<div class="rem">' + (c.bottles.filter(function (b) { return b.remain > 0; }).map(function (b) {
-            return esc(b.bottleName) + ' <b style="font-size:15px">' + b.remain + '</b>合';
+            return esc(b.bottleName) + ' <b style="font-size:15px">' + b.remain + '</b>ml';
           }).join('<br>') || 'キープなし') + '</div></div>';
       }).join('') : '<p class="muted">該当なし</p>';
     }
@@ -1161,10 +1183,46 @@
     }, function (e) { realExpired(e); });
   }
   // 見本の画面を開く（?look=reg / top / pass / real / pick）。データは読み書きしない
-  var MENU_EG = { shopName: 'うお徳', goPerSho: 10, maxGo: 30, bottles: [{ name: '黒霧島', goPrice: 500, shoPrice: 4000 }, { name: '二階堂', goPrice: 500, shoPrice: 4000 }] };
+  // 量はすべて ml。100mlで500円（水割り約3杯分）、1800mlのボトルは4,000円
+  var MENU_EG = { shopName: 'うお徳', bottleMl: 1800, maxMl: 5400, smallMl: [100, 200, 300], orderMl: [100, 200, 300], cupsPer100: 3,
+    bottles: [{ name: '黒霧島', unitPrice: 500, bottlePrice: 4000 }, { name: '二階堂', unitPrice: 500, bottlePrice: 4000 }] };
+  // マイページの見本データ（二階堂と吉四六は、今の「合」の残りを1合＝180mlで直した例）
+  var MY_EG = { name: 'うお徳 太郎', bottles: [
+    { id: 'B-1', bottleName: '黒霧島', remain: 600, total: 1800 },
+    { id: 'B-2', bottleName: '二階堂', remain: 540, total: 1800 },
+    { id: 'B-3', bottleName: '吉四六', remain: 40, total: 1800 }
+  ], history: [
+    { date: '2026/12/14 19:05', type: 'キープから注文', go: 300, remain: 600, price: 0, bottleName: '黒霧島', no: 128, code: 'K7Q2', served: false },
+    { date: '2026/12/10 20:12', type: 'ボトル購入', go: 1800, remain: 900, price: 4000, bottleName: '黒霧島', no: 121, code: 'H3M8', served: true },
+    { date: '2026/12/05 18:40', type: 'キープから注文', go: 360, remain: 540, price: 0, bottleName: '二階堂', no: 113, code: 'P5A1', served: true }
+  ] };
+  var MY_EG_COPY = JSON.stringify(MY_EG);
+  function doneEg(type, bottle, go, drink) {
+    var b = null; MY_EG.bottles.forEach(function (x) { if (x.id === bottle) b = x; });
+    var name = b ? b.bottleName : bottle, item = menuItem(name) || MENU_EG.bottles[0];
+    var price = type === 'ボトル購入' ? Math.floor(go / MENU_EG.bottleMl) * item.bottlePrice + (go % MENU_EG.bottleMl) / 100 * item.unitPrice : 0;
+    var remain = type === 'ボトル購入' ? go - (drink || 0) : b.remain - go;
+    var head = type === 'ボトル購入' ? name + ' ' + goText(go) + ' ご購入' : name + ' ' + mlText(go);
+    return { type: type, name: MY_EG.name, go: go, drink: type === 'ボトル購入' ? drink : go, remain: remain, price: price, date: '2026/12/14 19:30',
+      view: { head: head, no: 129, code: 'R4T6', lines: [] } };
+  }
   function openLook(look) {
-    state.preview = true; state.menu = MENU_EG; state.lineName = 'うお徳 太郎';
+    state.preview = true; state.menu = MENU_EG; state.lineName = 'うお徳 太郎'; $('btn-logout').classList.add('hidden');
     $('top-hello').innerHTML = '<span class="two"><span class="ph">ようこそ、</span><span class="ph">' + esc(state.lineName) + ' 様！</span></span>';
+    // 100ml の見本：my（マイページ）/ order（キープから注文）/ buy（ボトル購入）/ done（注文完了）/ staff（スタッフ台帳）/ home（はじめに）
+    if (look === 'my' || look === 'order' || look === 'buy' || look === 'done') {
+      MY_EG = JSON.parse(MY_EG_COPY); state.token = 'preview'; state.registered = true; renderMy(MY_EG);
+      if (look === 'order') { openOrder(); state.pick.o.bottle = 'B-1'; state.pick.o.go = 100; openOrderKeep(); }
+      if (look === 'buy') openBuy();
+      if (look === 'done') showDone(doneEg('キープから注文', 'B-1', 100));
+      return true;
+    }
+    if (look === 'staff') {
+      state.staff = { history: MY_EG.history.map(function (h) { var x = JSON.parse(JSON.stringify(h)); x.name = MY_EG.name; x.email = 'line:見本'; return x; }),
+        customers: [{ name: MY_EG.name, email: 'line:見本', registered: '2026/12/01', bottles: MY_EG.bottles }] };
+      document.querySelector('main').classList.add('wide'); renderStaff(); show('v-staff'); return true;
+    }
+    if (look === 'home') { show('v-home'); return true; }
     if (look === 'reg') { openNew(); return true; }
     if (look === 'top') { show('v-top'); return true; }
     if (look === 'pass') { openStaffPass(); return true; }
@@ -1176,7 +1234,7 @@
   // ---- LINE の中で開いたとき ----
   // 注文内容をお客様の発言としてトークに残す（お店からの送信ではないので通数はかかりません）
   function postToTalk(r) {
-    var v = r.view, lines = [LINE_ORDER_TAG, '確認番号 ' + v.code + '（伝票No.' + v.no + '）', v.head].concat(v.lines).concat(['残り ' + r.remain + '合', r.date, '', '▼注文・マイページはこちら', 'https://liff.line.me/' + LINE_CONFIG.liffId]);
+    var v = r.view, lines = [LINE_ORDER_TAG, '確認番号 ' + v.code + '（伝票No.' + v.no + '）', v.head].concat(v.lines).concat(['残り ' + mlText(r.remain) + '（水割り約' + cups(r.remain) + '杯分）', r.date, '', '▼注文・マイページはこちら', 'https://liff.line.me/' + LINE_CONFIG.liffId]);
     if (!window.liff || !liff.isInClient()) { $('d-mail').textContent = 'この画面をスタッフへご提示ください。'; return; }
     liff.sendMessages([{ type: 'text', text: lines.join('\n') }]).then(function () {
       $('d-mail').textContent = 'LINEのトークに注文内容を残しました。\nお店からの返信（確認番号と残量）も届きます。';
