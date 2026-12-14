@@ -281,6 +281,11 @@
   #d-mail { white-space: pre-line; }
   .welcome { font-size: 14px; }
   .hidden { display: none !important; }
+  /* 注文時の注意（返却できない旨）。確認画面の中に赤字で出す／ポップアップで出す */
+  .caution { margin-top: 14px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--err-ink); background: var(--err-bg); color: var(--err-ink); font-size: 14px; font-weight: 700; line-height: 1.6; text-align: left; }
+  .pop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.45); }
+  .pop .card { max-width: 340px; width: 100%; margin: 0; }
+  .pop h3 { margin: 0 0 6px; color: var(--err-ink); font-size: 17px; }
   .spinner { position: fixed; inset: 0; background: var(--veil); display: grid; place-items: center; z-index: 10; font-size: 14px; color: var(--sub); }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .tabs button { flex: 1; min-height: 44px; padding: 10px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; color: var(--ink); }
@@ -528,11 +533,22 @@
       <p class="q" id="o-q2" style="margin-top:20px">何ml注文しますか？</p>
       <div class="lpick" id="o-go" role="group" aria-labelledby="o-q2"></div>
       <div class="summary" id="o-sum"></div>
+      <p class="caution" id="o-caution">提供したお酒は返却できませんので、<br>飲みきれない方は少しづつご注文ください。</p>
       <div id="o-msg"></div>
       <button class="btn wave" type="submit">この内容で注文する！<i aria-hidden="true">›</i></button>
       <button class="btn ghost" type="button" onclick="show('v-my')">戻る</button>
     </form>
   </section>
+
+  <!-- 注文時の注意（ポップアップで出すとき） -->
+  <div class="pop hidden" id="o-pop" role="dialog" aria-modal="true" aria-labelledby="o-pop-h">
+    <div class="card">
+      <h3 id="o-pop-h">ご注文の前に</h3>
+      <p class="caution" style="margin-top:8px">提供したお酒は返却できませんので、<br>飲みきれない方は少しづつご注文ください。</p>
+      <button class="btn wave" type="button" onclick="closeOrderPop(true)">この内容で注文する！<i aria-hidden="true">›</i></button>
+      <button class="btn ghost" type="button" onclick="closeOrderPop(false)">量を選び直す</button>
+    </div>
+  </div>
 
   <!-- 追加購入 -->
   <section id="v-buy" class="hidden">
@@ -1004,6 +1020,7 @@
     }).join('');
     renderOrderGo();
     msg('o-msg', '');
+    $('o-caution').classList.toggle('hidden', ORDER_CAUTION === 'pop');
     show('v-order');
   }
   function renderOrderGo() {
@@ -1031,10 +1048,19 @@
     $('o-bottles').querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', c.getAttribute('data-v') === state.pick.o.bottle); });
     renderOrderGo();
   }
-  function submitOrder(ev) {
-    ev.preventDefault(); msg('o-msg', '');
+  // 注文時の注意の出し方：'inline'＝確認画面の中に赤字で出す／'pop'＝注文ボタンを押したときにポップアップ
+  // 見本では ?look=order が赤字、?look=orderpop がポップアップ
+  var ORDER_CAUTION = 'inline';
+  function closeOrderPop(go) {
+    $('o-pop').classList.add('hidden');
+    if (go) submitOrder(null, true);
+  }
+  function submitOrder(ev, agreed) {
+    if (ev) ev.preventDefault();
+    msg('o-msg', '');
     if (!state.pick.o.bottle) return msg('o-msg', 'ボトルを選んでください。');
     if (!state.pick.o.go) return msg('o-msg', '量を選んでください。');
+    if (ORDER_CAUTION === 'pop' && !agreed) { $('o-pop').classList.remove('hidden'); return; }
     if (state.preview) return showDone(doneEg('キープから注文', state.pick.o.bottle, state.pick.o.go));
     send('v-order', 'o-msg', 'ご注文を送っています…', function () {
       return call('orderFromKeep', state.token, state.pick.o.bottle, state.pick.o.go).then(showDone);
@@ -1225,6 +1251,8 @@
   function openLook(look) {
     state.preview = true; state.menu = MENU_EG; state.lineName = 'うお徳 太郎'; $('btn-logout').classList.add('hidden');
     $('top-hello').innerHTML = '<span class="two"><span class="ph">ようこそ、</span><span class="ph">' + esc(state.lineName) + ' 様！</span></span>';
+    $('o-pop').classList.add('hidden');
+    if (look === 'orderpop') { ORDER_CAUTION = 'pop'; look = 'order'; } else ORDER_CAUTION = 'inline';
     // 100ml の見本：my（マイページ）/ order（キープから注文）/ buy（ボトル購入）/ done（注文完了）/ staff（スタッフ台帳）/ home（はじめに）
     if (look === 'my' || look === 'order' || look === 'buy' || look === 'done') {
       MY_EG = JSON.parse(MY_EG_COPY); state.token = 'preview'; state.registered = true; renderMy(MY_EG);
