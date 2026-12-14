@@ -233,6 +233,8 @@
   .summary { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 12px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); font-size: 14px; }
   .summary img { width: 58px; height: 58px; border-radius: 50%; flex: none; }
   .summary b { font-size: 16px; }
+  /* まだ選んでいないときの案内は、マスターの絵と文を真ん中にそろえる */
+  .summary.ask { justify-content: center; text-align: center; }
   .price { margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--soft); font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .price b { font-size: 20px; }
 
@@ -287,6 +289,11 @@
   .pop .card { max-width: 340px; width: 100%; margin: 0; }
   .pop h3 { margin: 0 0 6px; color: var(--err-ink); font-size: 17px; }
   .spinner { position: fixed; inset: 0; background: var(--veil); display: grid; place-items: center; z-index: 10; font-size: 14px; color: var(--sub); }
+  /* 最初に開いたときの案内（「ただいま読み込んでおります」） */
+  .spinner .boot { display: inline-block; text-align: left; padding: 16px 20px; border-radius: 14px; background: var(--card); box-shadow: 0 4px 14px rgba(0,0,0,.15); color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.7; }
+  .spinner .boot small { display: block; font-size: 14px; font-weight: 400; color: var(--sub); }
+  .spinner .dots::after { content: ''; animation: dots 1.4s steps(4) infinite; }
+  @keyframes dots { 0% { content: ''; } 25% { content: '・'; } 50% { content: '・・'; } 75% { content: '・・・'; } }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .tabs button { flex: 1; min-height: 44px; padding: 10px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; color: var(--ink); }
   .tabs button[aria-selected="true"] { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
@@ -517,12 +524,17 @@
     </div>
     <button class="btn wave" id="btn-order" onclick="openOrder()">キープから注文（今すぐ飲む）<i aria-hidden="true">›</i></button>
     <button class="btn blue" onclick="openBuy()">ボトルを追加購入する<i aria-hidden="true">›</i></button>
-    <div class="card" style="margin-top:16px">
-      <h3 class="ttl-a" style="justify-content:flex-start;margin:0 0 4px" id="my-history-h"><i class="lan" style="position:static;margin:0" aria-hidden="true"></i> 最近のご利用履歴</h3>
-      <div id="my-history"></div>
-    </div>
+    <button class="btn ghost" type="button" onclick="navGo('history')">ご利用履歴を見る<i aria-hidden="true">›</i></button>
     <button class="btn ghost" id="btn-logout" onclick="logout()">ログアウト</button>
     <p class="staff-link" id="my-staff"><button type="button" onclick="openStaffPass()">スタッフ</button></p>
+  </section>
+
+  <!-- ご利用履歴（マイページからは外し、ここで見る） -->
+  <section id="v-history" class="hidden">
+    <div class="card">
+      <div id="my-history"></div>
+    </div>
+    <button class="btn ghost" type="button" onclick="show('v-my')">マイページに戻る</button>
   </section>
 
   <!-- キープから注文 -->
@@ -610,7 +622,7 @@
 
 </main>
 <nav class="tabbar hidden" id="tabbar" aria-label="ショートカット"><div class="tabbar-in" id="tabbar-in"></div></nav>
-<div class="spinner hidden" id="spin">通信中…</div>
+<div class="spinner hidden" id="spin"><div id="spin-t">通信中…</div></div>
 
 <script>
   // GitHub Pages など Apps Script 以外に置いたときは、同じ場所の config.js（LIFF ID などの設定）を読む
@@ -631,7 +643,7 @@
   setTimeout(fillHomeExample, 0);
 
   var state = { menu: null, token: null, staffToken: null, my: null, staff: null, staffTab: 'orders', pick: {} };
-  var VIEWS = ['v-home', 'v-top', 'v-staff-pass', 'v-real', 'v-real-pick', 'v-sending', 'v-new', 'v-login', 'v-forgot', 'v-my', 'v-order', 'v-buy', 'v-done', 'v-staff-login', 'v-staff'];
+  var VIEWS = ['v-home', 'v-top', 'v-staff-pass', 'v-real', 'v-real-pick', 'v-sending', 'v-new', 'v-login', 'v-forgot', 'v-my', 'v-history', 'v-order', 'v-buy', 'v-done', 'v-staff-login', 'v-staff'];
 
   function $(id) { return document.getElementById(id); }
   function fillHomeExample() {
@@ -643,13 +655,21 @@
   // 画面ごとの看板の文言。ホームだけ大きな看板にする
   var HEAD = {
     'v-home': ['<span>LINE</span><span>ボトル</span>', ''], 'v-sending': ['ただいま送信中', ''], 'v-new': ['ご登録', 'ボトルを買ってキープを始める'],
-    'v-login': ['常連のお客様', 'ログイン'], 'v-forgot': ['生年月日の再設定', ''], 'v-my': ['マイページ', '（キープ残量・履歴）'],
+    'v-login': ['常連のお客様', 'ログイン'], 'v-forgot': ['生年月日の再設定', ''], 'v-my': ['マイページ', '（キープ残量）'], 'v-history': ['ご利用履歴', ''],
     'v-order': ['キープから注文', ''], 'v-buy': ['ボトルを購入', ''], 'v-done': ['<span class="two">ご注文ありがとう<br>ございます！</span>', ''],
     'v-staff-login': ['スタッフ画面', ''], 'v-staff': ['スタッフ画面', '注文台帳・残量'],
     'v-top': ['<span>LINE</span><span>ボトル</span>', ''], 'v-staff-pass': ['スタッフ専用', ''],
     'v-real': ['リアルボトルを探す', 'スタッフ専用'], 'v-real-pick': ['リアルボトル', 'スタッフ専用']
   };
+  // 最初に開いたときだけ、通信中の代わりに「ただいま読み込んでおります」を出す
+  var BOOT_TEXT = '<div class="boot"><span class="dots">ただいま読み込んでおります</span><small>少しお時間がかかります。</small></div>';
+  function bootSpin(on) {
+    state.booting = on;
+    $('spin-t').innerHTML = on ? BOOT_TEXT : '通信中…';
+    $('spin').classList.toggle('hidden', !on);
+  }
   function show(id) {
+    if (state.booting && id !== 'v-sending') bootSpin(false);
     VIEWS.forEach(function (v) { $(v).classList.toggle('hidden', v !== id); });
     document.body.setAttribute('data-v', id);
     var h = HEAD[id] || HEAD['v-home'];
@@ -698,7 +718,7 @@
     new: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 7v6M16 10h6"/>',
     login: '<path d="M14 4h5v16h-5"/><path d="M4 12h11M11 8l4 4-4 4"/>'
   };
-  var NAV_ACTIVE = { 'v-forgot': 'login', 'v-my': 'home', 'v-done': 'home', 'v-order': 'order', 'v-buy': 'buy', 'v-home': 'home', 'v-top': 'home', 'v-new': 'new', 'v-login': 'login' };
+  var NAV_ACTIVE = { 'v-forgot': 'login', 'v-my': 'home', 'v-history': 'history', 'v-done': 'home', 'v-order': 'order', 'v-buy': 'buy', 'v-home': 'home', 'v-top': 'home', 'v-new': 'new', 'v-login': 'login' };
   function renderNav(view) {
     var bar = $('tabbar');
     if (view === 'v-staff' || view === 'v-staff-login' || (IS_LINE && !state.registered)) { bar.classList.add('hidden'); return; }
@@ -720,7 +740,7 @@
     if (key === 'home') return state.my ? loadMyPage() : ready;
     if (key === 'order') return ready.then(function () { if (state.my) openOrder(); });
     if (key === 'buy') return ready.then(function () { if (state.my) openBuy(); });
-    if (key === 'history') return (state.my ? loadMyPage() : ready).then(function () { $('my-history').scrollIntoView({ block: 'start' }); });
+    if (key === 'history') return (state.my ? loadMyPage() : ready).then(function () { if (state.my && state.my.bottles.length) { $('my-history').innerHTML = historyList(state.my.history); show('v-history'); } });
   }
   function msg(id, text, kind) { $(id).innerHTML = text ? '<div class="msg ' + (kind || 'err') + '">' + esc(text) + '</div>' : ''; }
   function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
@@ -730,7 +750,7 @@
   function call(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
     if (state.preview) return Promise.reject(new Error('見本の画面なので、送信はしません。'));
-    if ($('v-sending').classList.contains('hidden')) $('spin').classList.remove('hidden');
+    if ($('v-sending').classList.contains('hidden')) { $('spin-t').innerHTML = state.booting ? BOOT_TEXT : '通信中…'; $('spin').classList.remove('hidden'); }
     if (IS_LINE) return lineCall(fn, args);
     return new Promise(function (resolve, reject) {
       var r = google.script.run
@@ -1035,6 +1055,7 @@
     });
     $('o-go').innerHTML = html;
     var go = state.pick.o.go;
+    $('o-sum').classList.toggle('ask', !(name && go));
     $('o-sum').innerHTML = '<img src="' + MASCOT.hero + '" alt="">' + (name && go
       ? '<div>今回のご注文：<br><b>' + esc(name) + ' ' + mlText(go) + '</b> お持ちします！<br><small class="muted">（キープ残り：' + mlText(remain - go) + '・水割り約' + cups(remain - go) + '杯分）</small></div>'
       : '<div>' + (name ? '何mlお持ちするか、上から選んでください。' : 'まず、飲むボトルを選んでください。') + '</div>');
@@ -1092,6 +1113,7 @@
     $('d-detail').innerHTML =
       '<dt>お名前</dt><dd>' + esc(r.name) + ' 様</dd>' +
       (r.type === 'ボトル購入' ? '<dt>購入</dt><dd>' + goText(r.go) + '　' + yen(r.price) + '</dd>' : '') +
+      (r.type === 'ボトル購入' && r.before != null ? '<dt>キープ</dt><dd>残り' + mlText(r.before) + 'に足しました</dd>' : '') +
       '<dt>今回</dt><dd>' + (r.drink ? mlText(r.drink) + 'お持ちします' : 'キープのみ') + '</dd>' +
       '<dt>残り</dt><dd>' + mlText(r.remain) + '（水割り約' + cups(r.remain) + '杯分）</dd>' +
       '<dt>日時</dt><dd>' + esc(r.date) + '</dd>';
@@ -1243,10 +1265,12 @@
     var b = null; MY_EG.bottles.forEach(function (x) { if (x.id === bottle) b = x; });
     var name = b ? b.bottleName : bottle, item = menuItem(name) || MENU_EG.bottles[0];
     var price = type === 'ボトル購入' ? go / 100 * item.unitPrice : 0;
-    var remain = type === 'ボトル購入' ? go - (drink || 0) : b.remain - go;
+    // 同じ銘柄をもうキープしていれば、そのボトルに足す（本番の Apps Script と同じ）
+    var same = null; if (type === 'ボトル購入') MY_EG.bottles.forEach(function (x) { if (!same && x.bottleName === name && x.remain > 0) same = x; });
+    var remain = type === 'ボトル購入' ? (same ? same.remain : 0) + go - (drink || 0) : b.remain - go;
     var head = type === 'ボトル購入' ? name + ' ' + goText(go) + ' ご購入' : name + ' ' + mlText(go);
-    return { type: type, name: MY_EG.name, go: go, drink: type === 'ボトル購入' ? drink : go, remain: remain, price: price, date: '2026/12/14 19:30',
-      view: { head: head, no: 129, code: 'R4T6', lines: [] } };
+    return { type: type, name: MY_EG.name, go: go, drink: type === 'ボトル購入' ? drink : go, remain: remain, price: price, before: same ? same.remain : null, date: '2026/12/14 19:30',
+      view: { head: head, no: 129, code: 'R4T6', lines: same ? ['キープの残り ' + same.remain + 'ml に足しました'] : [] } };
   }
   function openLook(look) {
     state.preview = true; state.menu = MENU_EG; state.lineName = 'うお徳 太郎'; $('btn-logout').classList.add('hidden');
@@ -1267,6 +1291,8 @@
       document.querySelector('main').classList.add('wide'); renderStaff(); show('v-staff'); return true;
     }
     if (look === 'home') { show('v-home'); return true; }
+    if (look === 'history') { MY_EG = JSON.parse(MY_EG_COPY); state.token = 'preview'; state.registered = true; renderMy(MY_EG); navGo('history'); return true; }
+    if (look === 'loading') { show('v-top'); bootSpin(true); return true; }
     if (look === 'reg') { openNew(); return true; }
     if (look === 'top') { show('v-top'); return true; }
     if (look === 'pass') { openStaffPass(); return true; }
@@ -1310,6 +1336,7 @@
     $('n-email').required = false; $('n-bday').required = false;
     $('btn-logout').classList.add('hidden');
     $('btn-home-login').classList.add('hidden'); // LINEではLINEのアカウントで本人確認するので、メールでのログインは出さない
+    bootSpin(true);
     var boot = function () {
       liff.init({ liffId: LINE_CONFIG.liffId }).then(function () {
         return call('getMenu').then(function (m) {
@@ -1317,13 +1344,13 @@
           bottlePicker('n-bottle', 'n');
           lineSignIn();
         });
-      }).catch(function (e) { $('main').innerHTML = '<div class="msg err">読み込みに失敗しました：' + esc(errText(e)) + '</div>'; });
+      }).catch(function (e) { bootSpin(false); $('main').innerHTML = '<div class="msg err">読み込みに失敗しました：' + esc(errText(e)) + '</div>'; });
     };
     if (window.liff) return boot();
     var sdk = document.createElement('script');
     sdk.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
     sdk.onload = boot;
-    sdk.onerror = function () { $('main').innerHTML = '<div class="msg err">LINEの読み込みに失敗しました。開き直してください。</div>'; };
+    sdk.onerror = function () { bootSpin(false); $('main').innerHTML = '<div class="msg err">LINEの読み込みに失敗しました。開き直してください。</div>'; };
     document.head.appendChild(sdk);
   }
 
