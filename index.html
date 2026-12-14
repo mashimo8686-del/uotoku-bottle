@@ -320,6 +320,8 @@
   .rphoto .fuda { position: absolute; left: 50%; top: 46%; transform: translateX(-50%) rotate(-4deg); background: #fffaf0; color: #15192a; border: 1px solid #b9a57f;
     font-family: var(--brush); font-weight: 800; font-size: 11px; line-height: 1.15; padding: 2px 4px; writing-mode: vertical-rl; max-height: 50%; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
   .rphoto.lg { width: 100%; height: 240px; }
+  .rphoto img.real { height: 100%; width: 100%; max-width: none; object-fit: cover; filter: none; }
+  .rphoto.lg img.real { object-fit: contain; }
   .rphoto.lg .fuda { font-size: 20px; padding: 6px 7px; }
   .rphoto .ph-eg { position: absolute; top: 6px; left: 6px; font-size: 10px; color: #fff; background: rgba(0,0,0,.45); padding: 1px 6px; border-radius: 99px; }
   .rpick-name { text-align: center; margin: 14px 0 2px; font-size: 22px; font-weight: 800; }
@@ -370,7 +372,7 @@
     <p class="home-note"><span class="two"><span class="ph">ご注文後に表示される画面</span><span class="ph">（またはLINEのトーク）を</span><br><span class="ph">スタッフへご提示ください。</span></span></p>
   </section>
 
-  <!-- 登録後のトップ ※見本 -->
+  <!-- 登録後のトップ（まだボトルを買っていない人） -->
   <section id="v-top" class="hidden">
     <p class="top-hello" id="top-hello"></p>
     <div class="entry">
@@ -379,7 +381,7 @@
     <p class="staff-link"><button type="button" onclick="openStaffPass()">スタッフ</button></p>
   </section>
 
-  <!-- スタッフ専用：合言葉 ※見本 -->
+  <!-- スタッフ専用：合言葉 -->
   <section id="v-staff-pass" class="hidden">
     <form class="card" onsubmit="submitStaffPass(event)">
       <label for="sp-word" style="margin-top:0">合言葉</label>
@@ -387,22 +389,22 @@
       <input id="sp-word" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div id="sp-msg"></div>
       <button class="btn navy" type="submit">入る<i aria-hidden="true">›</i></button>
-      <button class="btn ghost" type="button" onclick="show('v-top')">戻る</button>
+      <button class="btn ghost" type="button" onclick="backFromStaff()">戻る</button>
     </form>
   </section>
 
-  <!-- スタッフ専用：リアルボトルを探す ※見本 -->
+  <!-- スタッフ専用：リアルボトルを探す -->
   <section id="v-real" class="hidden">
     <div class="card">
       <label for="r-q" style="margin-top:0">ボトルのお名前</label>
       <input id="r-q" class="rsearch" type="search" placeholder="例）と　k" autocomplete="off" oninput="renderReal()">
       <p class="muted" style="margin:6px 0 0"><span class="two"><span class="ph">ひらがなかアルファベットを1文字入れると、</span><span class="ph">その文字で始まるボトルが出ます。</span><br><span class="ph">漢字の名前は、よみで出ます。</span></span></p>
       <div class="rlist" id="r-list"></div>
-      <button class="btn ghost" type="button" onclick="show('v-top')">トップへ戻る</button>
+      <button class="btn ghost" type="button" onclick="backFromStaff()">トップへ戻る</button>
     </div>
   </section>
 
-  <!-- スタッフ専用：ボトルの詳細 ※見本 -->
+  <!-- スタッフ専用：ボトルの詳細 -->
   <section id="v-real-pick" class="hidden">
     <div class="card">
       <div id="rp-photo"></div>
@@ -499,6 +501,7 @@
       <div id="my-history"></div>
     </div>
     <button class="btn ghost" id="btn-logout" onclick="logout()">ログアウト</button>
+    <p class="staff-link" id="my-staff"><button type="button" onclick="openStaffPass()">スタッフ</button></p>
   </section>
 
   <!-- キープから注文 -->
@@ -522,7 +525,7 @@
       <div id="b-bottle"></div>
       <div id="b-msg"></div>
       <button class="btn" type="submit">購入する</button>
-      <button class="btn ghost" type="button" onclick="show(state.preview ? 'v-top' : 'v-my')">戻る</button>
+      <button class="btn ghost" type="button" onclick="backFromBuy()">戻る</button>
     </form>
   </section>
 
@@ -619,7 +622,7 @@
     document.body.setAttribute('data-v', id);
     var h = HEAD[id] || HEAD['v-home'];
     $('hd').classList.toggle('big', id === 'v-home' || id === 'v-top');
-    $('hd-title').innerHTML = h[0]; $('hd-sub').textContent = (state.preview && id === 'v-new') ? '' : h[1];
+    $('hd-title').innerHTML = h[0]; $('hd-sub').textContent = ((state.preview || IS_LINE) && id === 'v-new') ? '' : h[1];
     window.scrollTo(0, 0); renderNav(id);
     $(id).querySelectorAll('input[id]').forEach(function (el) { renderRecent(el.id); });
   }
@@ -663,7 +666,7 @@
     new: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 7v6M16 10h6"/>',
     login: '<path d="M14 4h5v16h-5"/><path d="M4 12h11M11 8l4 4-4 4"/>'
   };
-  var NAV_ACTIVE = { 'v-forgot': 'login', 'v-my': 'home', 'v-done': 'home', 'v-order': 'order', 'v-buy': 'buy', 'v-home': 'home', 'v-new': 'new', 'v-login': 'login' };
+  var NAV_ACTIVE = { 'v-forgot': 'login', 'v-my': 'home', 'v-done': 'home', 'v-order': 'order', 'v-buy': 'buy', 'v-home': 'home', 'v-top': 'home', 'v-new': 'new', 'v-login': 'login' };
   function renderNav(view) {
     var bar = $('tabbar');
     if (view === 'v-staff' || view === 'v-staff-login' || (IS_LINE && !state.registered)) { bar.classList.add('hidden'); return; }
@@ -825,9 +828,10 @@
   // ---- 新規 ----
   function openNew() {
     $('f-new').reset(); if (state.lineName) $('n-name').value = state.lineName; bottlePicker('n-bottle', 'n'); msg('n-msg', '');
-    // 見本：新しい流れでは登録は名前と同意だけ。ボトルは登録後のトップで選ぶ
-    $('n-bottle').classList.toggle('hidden', !!state.preview);
-    $('n-submit').textContent = state.preview ? '登録する' : '登録して注文する';
+    // LINE（と見本）では、登録は名前と同意だけ。ボトルは登録後のトップ「ボトルキープを始める」で選ぶ
+    var onlyName = !!(state.preview || IS_LINE);
+    $('n-bottle').classList.toggle('hidden', onlyName);
+    $('n-submit').textContent = onlyName ? '登録する' : '登録して注文する';
     show('v-new');
   }
 
@@ -846,16 +850,17 @@
     ev.preventDefault(); msg('n-msg', '');
     if (state.preview) { if (!$('n-agree').checked) return msg('n-msg', '「ご利用にあたって」をお読みいただき、「同意する」にチェックを入れてください。'); return openLook('top'); }
     var form;
-    try { form = pickedForm('n'); } catch (e) { return msg('n-msg', e.message); }
+    if (IS_LINE) form = { registerOnly: true }; // 登録は名前と同意だけ
+    else { try { form = pickedForm('n'); } catch (e) { return msg('n-msg', e.message); } }
     if (!$('n-agree').checked) { $('n-terms').scrollIntoView({ block: 'center' }); return msg('n-msg', '「ご利用にあたって」をお読みいただき、「同意する」にチェックを入れてください。'); }
     form.email = $('n-email').value; form.birthday = $('n-bday').value; form.name = $('n-name').value;
     form.agreed = true; form.agreedAt = new Date().toLocaleString('ja-JP', { hour12: false }); // 同意したこと（シートの「同意日時」に記録）
     if (IS_LINE) {
-      return send('v-new', 'n-msg', 'ご登録とご注文を送っています…', function () {
-        return call('lineRegister', state.token, form).then(function (r) {
-          remember('n-name', 'n-other');
+      return send('v-new', 'n-msg', 'ご登録を送っています…', function () {
+        return call('lineRegister', state.token, form).then(function () {
+          remember('n-name');
           state.registered = true;
-          showDone(r.receipt);
+          return loadMyPage(); // ボトルがまだ無いので、トップ（ボトルキープを始める）が開く
         });
       });
     }
@@ -912,6 +917,10 @@
   function loadMyPage() {
     return call('getMyPage', state.token).then(function (my) {
       state.my = my;
+      if (!my.bottles.length) { // まだボトルを買っていない人は、登録後のトップを出す
+        $('top-hello').innerHTML = '<span class="two"><span class="ph">ようこそ、</span><span class="ph">' + esc(my.name) + ' 様！</span></span>';
+        return show('v-top');
+      }
       $('my-hello').innerHTML = '<span class="two"><span class="ph">毎度ありがとうございます！</span><span class="ph">' + esc(my.name) + ' 様</span></span>';
       var keep = my.bottles.filter(function (b) { return b.remain > 0; });
       var empty = my.bottles.filter(function (b) { return b.remain <= 0; });
@@ -995,6 +1004,8 @@
   }
 
   // ---- 追加購入 ----
+  function backFromBuy() { if (state.preview || (state.my && !state.my.bottles.length)) return show('v-top'); show('v-my'); }
+  function backFromStaff() { if (state.preview || !state.token) return show('v-top'); loadMyPage(); }
   function openBuy() { bottlePicker('b-bottle', 'b'); msg('b-msg', ''); show('v-buy'); }
   function submitBuy(ev) {
     ev.preventDefault(); msg('b-msg', '');
@@ -1079,37 +1090,75 @@
   ];
   function hira(s) { return String(s || '').trim().replace(/[\uff01-\uff5e]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   function realHit(r, q) { q = hira(q); return !!q && (hira(r.yomi).indexOf(q) === 0 || hira(r.name).indexOf(q) === 0); }
-  function realById(id) { return REAL_EG.filter(function (r) { return r.id === id; })[0]; }
-  function realPhoto(r, lg) {
-    return '<div class="rphoto' + (lg ? ' lg' : '') + '">' + (lg ? '<span class="ph-eg">写真の見本</span>' : '') + bottleSvg(r.kind) + '<span class="fuda">' + esc(r.name) + '</span></div>';
+  // REAL_EG は ?look= の見本画面だけで使う見本データ。本番の一覧は Apps Script（シート「リアルボトル」）から読む
+  state.realHits = {}; state.realCache = {};
+  function realById(id) { return (state.preview ? REAL_EG : []).concat(Object.keys(state.realHits).map(function (k) { return state.realHits[k]; })).filter(function (r) { return r.id === id; })[0]; }
+  function realKind(r) { return r.brand || r.kind || ''; }
+  function realNote(r) { return [realKind(r), r.note || r.memo, r.status].filter(Boolean).join('・'); }
+  function realPhoto(r, lg, src) {
+    src = src || r.thumb;
+    if (src) return '<div class="rphoto' + (lg ? ' lg' : '') + '"><img class="real" src="' + esc(src) + '" alt=""></div>';
+    return '<div class="rphoto' + (lg ? ' lg' : '') + '">' + (lg && state.preview ? '<span class="ph-eg">写真の見本</span>' : '') + bottleSvg(realKind(r)) + '<span class="fuda">' + esc(r.name) + '</span></div>';
   }
-  function shelfBadge(r, lg) { return '<span class="shelf' + (lg ? ' lg' : '') + '"><small>棚</small><b>' + esc(r.shelf) + '</b></span>'; }
-  function openStaffPass() { $('sp-word').value = ''; msg('sp-msg', ''); show('v-staff-pass'); }
+  function shelfBadge(r, lg) { return '<span class="shelf' + (lg ? ' lg' : '') + '"><small>棚</small><b>' + esc(r.shelf || '-') + '</b></span>'; }
+  function openStaffPass() {
+    if (!state.preview && state.staffRealToken) return openReal(); // 合言葉は12時間有効
+    $('sp-word').value = ''; msg('sp-msg', ''); show('v-staff-pass');
+  }
   function submitStaffPass(ev) {
     ev.preventDefault();
     var w = $('sp-word').value.trim();
     if (!w) return msg('sp-msg', '合言葉を入れてください。');
-    if (state.preview) { state.staffReal = true; return openReal(); } // 見本：何を入れても開く。本番は call('staffRealLogin', w) で照合
+    if (state.preview) { state.staffReal = true; return openReal(); } // 見本：何を入れても開く
     call('staffRealLogin', w).then(function (r) { state.staffRealToken = r.token; openReal(); }, function (e) { msg('sp-msg', errText(e)); });
   }
+  function realExpired(e) {
+    if (errText(e).indexOf('REAL_EXPIRED') < 0) return false;
+    state.staffRealToken = null; openStaffPass(); msg('sp-msg', 'もう一度、合言葉を入れてください。', 'info');
+    return true;
+  }
   function openReal() { $('r-q').value = ''; renderReal(); show('v-real'); }
-  function renderReal() {
-    var q = $('r-q').value.trim();
-    if (!q) { $('r-list').innerHTML = ''; return; }
-    // 漢字の名前は「よみ」で、アルファベットの名前は名前そのもので引く。並びは名前順
-    var hits = REAL_EG.filter(function (r) { return realHit(r, q); }).sort(function (a, b) { return hira(a.yomi || a.name).localeCompare(hira(b.yomi || b.name), 'ja'); });
-    $('r-list').innerHTML = hits.length ? hits.map(function (r) {
-      return '<button type="button" class="rb" onclick="pickReal(\'' + r.id + '\')">' + realPhoto(r) +
-        '<span><b>' + esc(r.name) + '</b><small>' + esc(r.kind) + (r.note ? '・' + esc(r.note) : '') + '</small></span>' + shelfBadge(r) + '</button>';
+  function realRows(list) {
+    return list.length ? list.map(function (r) {
+      return '<button type="button" class="rb" onclick="pickReal(\'' + esc(r.id) + '\')">' + realPhoto(r) +
+        '<span><b>' + esc(r.name) + '</b><small>' + esc(realNote(r)) + '</small></span>' + shelfBadge(r) + '</button>';
     }).join('') : '<p class="muted" style="text-align:center;margin:8px 0 0">見つかりませんでした。</p>';
   }
+  var realTimer = null;
+  function renderReal() {
+    var q = $('r-q').value.trim();
+    clearTimeout(realTimer);
+    if (!q) { $('r-list').innerHTML = ''; return; }
+    if (state.preview) {
+      // 漢字の名前は「よみ」で、アルファベットの名前は名前そのもので引く。並びは名前順
+      var hits = REAL_EG.filter(function (r) { return realHit(r, q); }).sort(function (a, b) { return hira(a.yomi || a.name).localeCompare(hira(b.yomi || b.name), 'ja'); });
+      $('r-list').innerHTML = realRows(hits);
+      return;
+    }
+    var key = hira(q);
+    if (state.realCache[key]) { $('r-list').innerHTML = realRows(state.realCache[key]); return; }
+    $('r-list').innerHTML = '<p class="muted" style="text-align:center;margin:8px 0 0">さがしています…</p>';
+    realTimer = setTimeout(function () {
+      call('staffRealSearch', state.staffRealToken, q).then(function (list) {
+        list.forEach(function (r) { state.realHits[r.id] = r; });
+        state.realCache[key] = list;
+        if (hira($('r-q').value.trim()) === key) $('r-list').innerHTML = realRows(list);
+      }, function (e) { if (!realExpired(e)) $('r-list').innerHTML = '<div class="msg err">' + esc(errText(e)) + '</div>'; });
+    }, 350);
+  }
   function pickReal(id) {
-    var r = realById(id); state.realPick = r;
+    var r = realById(id); if (!r) return;
+    state.realPick = r;
     $('rp-photo').innerHTML = realPhoto(r, true);
     $('rp-name').textContent = r.name;
-    $('rp-sub').textContent = r.kind + (r.note ? '・' + r.note : '');
+    $('rp-sub').textContent = realNote(r);
     $('rp-shelf').innerHTML = shelfBadge(r, true);
     show('v-real-pick');
+    if (state.preview || !r.thumb) return;
+    // 大きい写真は開いてから読む（それまでは小さい写真）
+    call('staffRealPhoto', state.staffRealToken, id).then(function (full) {
+      if (full.photo && state.realPick === r) $('rp-photo').innerHTML = realPhoto(r, true, full.photo);
+    }, function (e) { realExpired(e); });
   }
   // 見本の画面を開く（?look=reg / top / pass / real / pick）。データは読み書きしない
   var MENU_EG = { shopName: 'うお徳', goPerSho: 10, maxGo: 30, bottles: [{ name: '黒霧島', goPrice: 500, shoPrice: 4000 }, { name: '二階堂', goPrice: 500, shoPrice: 4000 }] };
