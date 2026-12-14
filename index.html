@@ -223,6 +223,13 @@
   /* ml の丸ボタン（100ml・水割り約3杯分） */
   .chip.lanb.ml { flex: 0 0 92px; width: 92px; height: 92px; border-radius: 50%; font-size: 18px; line-height: 1.15; }
   .chip.lanb.ml small { font-size: 11px; margin-top: 3px; font-weight: 700; }
+  /* 購入する量：－／＋で100mlずつ */
+  .stepper { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 10px; border-radius: 14px; background: var(--field); border: 1.5px solid var(--field-line); }
+  .stepper button { flex: none; width: 56px; height: 56px; border: 0; border-radius: 50%; background: #1f6fae; color: #fff; font-size: 30px; font-weight: 800; line-height: 1; }
+  .stepper button:disabled { opacity: .3; }
+  .st-val { flex: 1; text-align: center; line-height: 1.25; }
+  .st-val b { display: block; font-size: 28px; }
+  .st-val small { display: block; font-size: 13px; color: var(--sub); font-weight: 700; }
   .summary { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 12px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); font-size: 14px; }
   .summary img { width: 58px; height: 58px; border-radius: 50%; flex: none; }
   .summary b { font-size: 16px; }
@@ -374,7 +381,7 @@
     <div class="frame sg">
       <span class="eg">表示の例</span>
       <h2 class="ttl-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 14c0 4 4 7 8 7s8-3 8-7"/></svg> キープ中のボトル</h2>
-      <p class="lead"><span class="two"><span class="ph">100ml（水割り約3杯分）から買えて、</span><span class="ph">1800mlのボトルならおトク。</span><br><span class="ph">残りはいつでもスマホで。</span></span></p>
+      <p class="lead"><span class="two"><span class="ph">100ml（水割り約3杯分）500円から買えて、</span><br><span class="ph">残りはいつでもスマホで。</span></span></p>
       <div class="bgrid" id="home-eg"></div>
       <p class="foot"><span class="two"><span class="ph">ご注文は画面下の</span><span class="ph">「キープから注文」からどうぞ！</span></span></p>
     </div>
@@ -737,30 +744,32 @@
   function bottlePicker(holder, key) {
     state.pick[key] = { bottle: '', go: 0, drink: null };
     var m = state.menu;
-    // 量はすべて ml で持つ（go＝買う量、drink＝今回お持ちする量）。100ml単位と、1800mlのボトル単位
-    var goOpts = m.smallMl.slice();
-    for (var s = m.bottleMl; s <= m.maxMl; s += m.bottleMl) goOpts.push(s);
+    // 量はすべて ml で持つ（go＝買う量、drink＝今回お持ちする量）。100mlごとに500円の量り売りだけ（ボトル売りはしない）
     $(holder).innerHTML =
       '<label>購入ボトル</label><div class="chips bpick" data-k="bottle">' +
-      m.bottles.map(function (b) { return '<button type="button" class="chip bc" data-v="' + esc(b.name) + '">' + bottleSvg(b.name) + esc(b.name) + '<small>100ml ' + yen(b.unitPrice) + '・' + m.bottleMl + 'ml ' + yen(b.bottlePrice) + '</small></button>'; }).join('') +
+      m.bottles.map(function (b) { return '<button type="button" class="chip bc" data-v="' + esc(b.name) + '">' + bottleSvg(b.name) + esc(b.name) + '<small>100ml ' + yen(b.unitPrice) + '</small></button>'; }).join('') +
       '</div><div class="hidden" id="' + key + '-otherbox"><input id="' + key + '-other" type="text" maxlength="40" placeholder="ボトル名を入力" style="margin-top:8px"></div>' +
-      '<label>購入する量</label><div class="chips" data-k="go">' +
-      goOpts.map(function (g) {
-        var btl = g % m.bottleMl === 0;
-        return '<button type="button" class="chip" data-v="' + g + '">' + (btl ? (g / m.bottleMl > 1 ? g / m.bottleMl + '本（' + g + 'ml）' : g + 'ml') : g + 'ml') +
-          '<small>水割り約' + cups(g) + '杯分' + (btl ? '・お得' : '') + '</small></button>';
-      }).join('') + '</div>' +
+      '<label>購入する量<small class="muted" style="font-weight:400">（100mlずつ・' + m.maxBuyMl + 'mlまで）</small></label>' +
+      '<div class="stepper" id="' + key + '-go"><button type="button" data-d="-1" aria-label="100ml減らす">－</button><div class="st-val" id="' + key + '-goval"></div><button type="button" data-d="1" aria-label="100ml増やす">＋</button></div>' +
       '<label style="margin-top:36px">今回は何mlお持ちしますか？</label><div class="chips lpick" data-k="drink" id="' + key + '-drink"></div>' +
       '<div class="price hidden" id="' + key + '-price"></div>';
     renderRecent(key + '-other');
+    renderGo(key);
     renderDrink(key);
+    $(key + '-go').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button'); if (!btn || btn.disabled) return;
+      var p = state.pick[key];
+      p.go = Math.max(0, Math.min(m.maxBuyMl, (p.go || 0) + Number(btn.getAttribute('data-d')) * 100));
+      renderGo(key); renderDrink(key); updatePrice(key);
+      if ($(key + '-msg')) msg(key + '-msg', '');
+    });
     $(holder).querySelectorAll('.chips').forEach(function (box) {
       box.addEventListener('click', function (ev) {
         var btn = ev.target.closest('.chip'); if (!btn) return;
         box.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', c === btn ? 'true' : 'false'); });
         var k = box.getAttribute('data-k');
         state.pick[key][k] = k === 'bottle' ? btn.getAttribute('data-v') : Number(btn.getAttribute('data-v'));
-        if (k === 'go') renderDrink(key);
+        if (k === 'bottle') renderGo(key);
         if ($(key + '-msg')) msg(key + '-msg', '');
         $(key + '-otherbox').classList.toggle('hidden', state.pick[key].bottle !== 'その他');
         updatePrice(key);
@@ -803,14 +812,22 @@
       '<div class="tube"><i style="height:' + pct + '%"></i></div></div>' +
       '<b>' + esc(name) + '</b>' +
       (empty ? '<span class="ml">飲み切り</span>' : '<span class="ml">残り<b>' + remain + '</b>ml</span><span class="cup">水割り約' + cups(remain) + '杯分</span>') +
-      '<small>' + mlText(total) + 'のボトル</small></div>';
+      '</div>';
   }
-  function goText(g) { var b = state.menu ? state.menu.bottleMl : 1800; return g % b === 0 && g / b > 1 ? (g / b) + '本（' + mlText(g) + '）' : mlText(g); }
+  function goText(g) { return mlText(g); }
   function menuItem(name) {
     var item = null;
     state.menu.bottles.forEach(function (b) { if (b.name === name) item = b; });
     return item;
   }
+  function renderGo(key) {
+    var g = state.pick[key].go || 0, box = $(key + '-go');
+    $(key + '-goval').innerHTML = g ? '<b>' + g + 'ml</b><small>水割り約' + cups(g) + '杯分・' + yen(g / 100 * menuUnit(key)) + '</small>' : '<b>0ml</b><small>＋を押して選んでください</small>';
+    box.querySelector('[data-d="-1"]').disabled = !g;
+    box.querySelector('[data-d="1"]').disabled = g >= state.menu.maxBuyMl;
+  }
+  // 選んだボトルの100mlの値段（ボトル未選択のときは1つ目）
+  function menuUnit(key) { var it = menuItem(state.pick[key].bottle) || state.menu.bottles[0]; return it.unitPrice; }
   // 買う量の中から、今回お持ちする分を選ぶ（0＝キープのみ）。100ml・200ml・300ml
   function renderDrink(key) {
     var p = state.pick[key], max = p.go || 0;
@@ -827,9 +844,9 @@
   function updatePrice(key) {
     var p = state.pick[key], el = $(key + '-price'), item = menuItem(p.bottle), m = state.menu;
     if (!item || !p.go) { el.classList.add('hidden'); return; }
-    var price = Math.floor(p.go / m.bottleMl) * item.bottlePrice + (p.go % m.bottleMl) / 100 * item.unitPrice, full = p.go / 100 * item.unitPrice;
+    var price = p.go / 100 * item.unitPrice; // 100mlごとに500円
     el.classList.remove('hidden');
-    el.innerHTML = '<span>お会計' + (full > price ? '<br><small class="muted">100mlずつより ' + yen(full - price) + ' お得</small>' : '') +
+    el.innerHTML = '<span>お会計' +
       (p.drink != null ? '<br><small class="muted">今回 ' + mlText(p.drink) + '、キープ残り ' + mlText(p.go - p.drink) + '</small>' : '') + '</span><b>' + yen(price) + '</b>';
   }
   function pickedForm(key) {
@@ -1183,9 +1200,9 @@
     }, function (e) { realExpired(e); });
   }
   // 見本の画面を開く（?look=reg / top / pass / real / pick）。データは読み書きしない
-  // 量はすべて ml。100mlで500円（水割り約3杯分）、1800mlのボトルは4,000円
-  var MENU_EG = { shopName: 'うお徳', bottleMl: 1800, maxMl: 5400, smallMl: [100, 200, 300], orderMl: [100, 200, 300], cupsPer100: 3,
-    bottles: [{ name: '黒霧島', unitPrice: 500, bottlePrice: 4000 }, { name: '二階堂', unitPrice: 500, bottlePrice: 4000 }] };
+  // 量はすべて ml。100mlごとに500円（水割り約3杯分）の量り売りだけ。一度に買えるのは1800ml（9,000円）まで
+  var MENU_EG = { shopName: 'うお徳', maxBuyMl: 1800, orderMl: [100, 200, 300], cupsPer100: 3,
+    bottles: [{ name: '黒霧島', unitPrice: 500 }, { name: '二階堂', unitPrice: 500 }] };
   // マイページの見本データ（二階堂と吉四六は、今の「合」の残りを1合＝180mlで直した例）
   var MY_EG = { name: 'うお徳 太郎', bottles: [
     { id: 'B-1', bottleName: '黒霧島', remain: 600, total: 1800 },
@@ -1193,14 +1210,14 @@
     { id: 'B-3', bottleName: '吉四六', remain: 40, total: 1800 }
   ], history: [
     { date: '2026/12/14 19:05', type: 'キープから注文', go: 300, remain: 600, price: 0, bottleName: '黒霧島', no: 128, code: 'K7Q2', served: false },
-    { date: '2026/12/10 20:12', type: 'ボトル購入', go: 1800, remain: 900, price: 4000, bottleName: '黒霧島', no: 121, code: 'H3M8', served: true },
+    { date: '2026/12/10 20:12', type: 'ボトル購入', go: 300, remain: 900, price: 1500, bottleName: '黒霧島', no: 121, code: 'H3M8', served: true },
     { date: '2026/12/05 18:40', type: 'キープから注文', go: 360, remain: 540, price: 0, bottleName: '二階堂', no: 113, code: 'P5A1', served: true }
   ] };
   var MY_EG_COPY = JSON.stringify(MY_EG);
   function doneEg(type, bottle, go, drink) {
     var b = null; MY_EG.bottles.forEach(function (x) { if (x.id === bottle) b = x; });
     var name = b ? b.bottleName : bottle, item = menuItem(name) || MENU_EG.bottles[0];
-    var price = type === 'ボトル購入' ? Math.floor(go / MENU_EG.bottleMl) * item.bottlePrice + (go % MENU_EG.bottleMl) / 100 * item.unitPrice : 0;
+    var price = type === 'ボトル購入' ? go / 100 * item.unitPrice : 0;
     var remain = type === 'ボトル購入' ? go - (drink || 0) : b.remain - go;
     var head = type === 'ボトル購入' ? name + ' ' + goText(go) + ' ご購入' : name + ' ' + mlText(go);
     return { type: type, name: MY_EG.name, go: go, drink: type === 'ボトル購入' ? drink : go, remain: remain, price: price, date: '2026/12/14 19:30',
