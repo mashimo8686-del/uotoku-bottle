@@ -296,8 +296,8 @@
   /* 最初に開いたときの案内（「ただいま読み込んでおります」） */
   .spinner .boot { display: inline-block; text-align: left; padding: 16px 20px; border-radius: 14px; background: var(--card); box-shadow: 0 4px 14px rgba(0,0,0,.15); color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.7; }
   .spinner .boot small { display: block; font-size: 14px; font-weight: 400; color: var(--sub); }
-  .spinner .dots::after { content: ''; animation: dots 1.4s steps(4) infinite; }
-  @keyframes dots { 0% { content: ''; } 25% { content: '・'; } 50% { content: '・・'; } 75% { content: '・・・'; } }
+  /* 点々は文字の下に別の行で動かす（文字が揺れないように） */
+  .spinner .boot .dots { margin: 6px 0 8px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .tabs button { flex: 1; min-height: 44px; padding: 10px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; color: var(--ink); }
   .tabs button[aria-selected="true"] { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
@@ -676,7 +676,7 @@
     'v-real': ['リアルボトルを探す', 'スタッフ専用'], 'v-real-pick': ['リアルボトル', 'スタッフ専用']
   };
   // 最初に開いたときだけ、通信中の代わりに「ただいま読み込んでおります」を出す
-  var BOOT_TEXT = '<div class="boot"><span class="dots">ただいま読み込んでおります</span><small>少しお時間がかかります。</small></div>';
+  var BOOT_TEXT = '<div class="boot"><span>ただいま読み込んでおります</span><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><small>少しお時間がかかります。</small></div>';
   function bootSpin(on) {
     state.booting = on;
     $('spin-t').innerHTML = on ? BOOT_TEXT : '通信中…';
@@ -1014,13 +1014,11 @@
         return show('v-top');
       }
       $('my-hello').innerHTML = '<span class="two"><span class="ph">毎度ありがとうございます！</span><span class="ph">' + esc(my.name) + ' 様</span></span>';
-      var keep = my.bottles.filter(function (b) { return b.remain > 0; });
-      var empty = my.bottles.filter(function (b) { return b.remain <= 0; });
+      // 同じ銘柄は1枚にまとめ、飲み切ったボトルは出さない
+      var keep = keepByBrand(my.bottles);
       $('my-bottles').className = keep.length ? 'bgrid' : '';
       $('my-bottles').innerHTML = (keep.length ? '' : '<p class="muted">キープ中のボトルはありません。</p>') +
-        keep.concat(empty.slice(0, keep.length ? 2 : 0)).map(function (b) {
-          return bottleCard(b.bottleName, b.remain, b.total, b.remain <= 0);
-        }).join('');
+        keep.map(function (g) { return bottleCard(g.bottleName, g.remain, g.total, false); }).join('');
       $('btn-order').disabled = !keep.length;
       $('my-history').innerHTML = historyList(my.history);
       show('v-my');
@@ -1050,13 +1048,29 @@
       }).join('') + '</table>';
   }
 
+  // 残りのあるボトルを銘柄ごとに1つにまとめる。parts は古い順（買った日が早い順）
+  function keepByBrand(bottles) {
+    var map = {}, list = [];
+    bottles.filter(function (b) { return b.remain > 0; }).forEach(function (b) {
+      var g = map[b.bottleName];
+      if (!g) { g = map[b.bottleName] = { bottleName: b.bottleName, remain: 0, total: 0, parts: [] }; list.push(g); }
+      g.remain += b.remain; g.total += b.total || b.remain; g.parts.push(b);
+    });
+    list.forEach(function (g) { g.parts.sort(function (a, b) { return String(a.purchased || '') < String(b.purchased || '') ? -1 : String(a.purchased || '') > String(b.purchased || '') ? 1 : 0; }); });
+    return list;
+  }
+  function keepGroup(name) { return keepByBrand(state.my.bottles).filter(function (g) { return g.bottleName === name; })[0]; }
+  // 注文を入れるボトル：残りが足りる一番古いボトル（今の Apps Script は1本ずつしか減らせないため）
+  function orderPart(g, go) { return g.parts.filter(function (b) { return b.remain >= go; })[0] || g.parts[0]; }
+  function maxPart(g) { return g.parts.reduce(function (m, b) { return Math.max(m, b.remain); }, 0); }
+
   // ---- キープから注文 ----
   function openOrder() {
-    var keep = state.my.bottles.filter(function (b) { return b.remain > 0; });
-    state.pick.o = { bottle: keep.length === 1 ? keep[0].id : '', go: 0 };
-    $('o-bottles').innerHTML = keep.map(function (b) {
-      return '<button type="button" class="chip bc" data-v="' + esc(b.id) + '" aria-pressed="' + (state.pick.o.bottle === b.id) + '">' +
-        bottleSvg(b.bottleName) + esc(b.bottleName) + '<small>残り' + mlText(b.remain) + '<br>水割り約' + cups(b.remain) + '杯分</small></button>';
+    var keep = keepByBrand(state.my.bottles);
+    state.pick.o = { bottle: keep.length === 1 ? keep[0].bottleName : '', go: 0 };
+    $('o-bottles').innerHTML = keep.map(function (g) {
+      return '<button type="button" class="chip bc" data-v="' + esc(g.bottleName) + '" aria-pressed="' + (state.pick.o.bottle === g.bottleName) + '">' +
+        bottleSvg(g.bottleName) + esc(g.bottleName) + '<small>残り' + mlText(g.remain) + '<br>水割り約' + cups(g.remain) + '杯分</small></button>';
     }).join('');
     renderOrderGo();
     msg('o-msg', '');
@@ -1064,13 +1078,13 @@
     show('v-order');
   }
   function renderOrderGo() {
-    var remain = 0, name = '';
-    state.my.bottles.forEach(function (b) { if (b.id === state.pick.o.bottle) { remain = b.remain; name = b.bottleName; } });
+    var remain = 0, name = '', max = 0, grp = state.pick.o.bottle && keepGroup(state.pick.o.bottle);
+    if (grp) { remain = grp.remain; name = grp.bottleName; max = maxPart(grp); }
     var html = '', opts = state.menu.orderMl.slice();
     // 残りが100mlに満たないときは「残り全部」を出す（1合＝180mlで直した分の端数など）
-    if (remain > 0 && remain < opts[0]) opts = [remain];
+    if (max > 0 && max < opts[0]) opts = [max];
     opts.forEach(function (g) {
-      html += '<button type="button" class="chip lanb ml" data-v="' + g + '"' + (g > remain ? ' disabled' : '') +
+      html += '<button type="button" class="chip lanb ml" data-v="' + g + '"' + (g > max ? ' disabled' : '') +
         ' aria-pressed="' + (state.pick.o.go === g) + '">' + g + 'ml<small>' + (g < 100 ? '残り全部' : '水割り') + '<br>約' + cups(g) + '杯分</small></button>';
     });
     $('o-go').innerHTML = html;
@@ -1102,9 +1116,12 @@
     if (!state.pick.o.bottle) return msg('o-msg', 'ボトルを選んでください。');
     if (!state.pick.o.go) return msg('o-msg', '量を選んでください。');
     if (ORDER_CAUTION === 'pop' && !agreed) { $('o-pop').classList.remove('hidden'); return; }
-    if (state.preview) return showDone(doneEg('キープから注文', state.pick.o.bottle, state.pick.o.go));
+    var grp = keepGroup(state.pick.o.bottle);
+    if (!grp) return msg('o-msg', 'ボトルを選んでください。');
+    var part = orderPart(grp, state.pick.o.go);
+    if (state.preview) return showDone(doneEg('キープから注文', part.id, state.pick.o.go));
     send('v-order', 'o-msg', 'ご注文を送っています…', function () {
-      return call('orderFromKeep', state.token, state.pick.o.bottle, state.pick.o.go).then(showDone);
+      return call('orderFromKeep', state.token, part.id, state.pick.o.go).then(showDone);
     });
   }
 
@@ -1277,8 +1294,10 @@
     bottles: [{ name: '黒霧島', unitPrice: 500 }, { name: '二階堂', unitPrice: 500 }] };
   // マイページの見本データ（二階堂は、今の「合」の残りを1合＝180mlで直した例）
   var MY_EG = { name: 'うお徳 太郎', bottles: [
-    { id: 'B-1', bottleName: '黒霧島', remain: 600, total: 1800 },
-    { id: 'B-2', bottleName: '二階堂', remain: 540, total: 1800 }
+    { id: 'B-1', bottleName: '黒霧島', remain: 600, total: 1800, purchased: '2026/12/01 19:00' },
+    { id: 'B-2', bottleName: '二階堂', remain: 360, total: 1800, purchased: '2026/12/01 19:00' },
+    { id: 'B-3', bottleName: '二階堂', remain: 180, total: 300, purchased: '2026/12/10 20:12' },
+    { id: 'B-4', bottleName: '黒霧島', remain: 0, total: 720, purchased: '2026/11/20 18:30' }
   ], history: [
     { date: '2026/12/14 19:05', type: 'キープから注文', go: 300, remain: 600, price: 0, bottleName: '黒霧島', no: 128, code: 'K7Q2', served: false },
     { date: '2026/12/10 20:12', type: 'ボトル購入', go: 300, remain: 900, price: 1500, bottleName: '黒霧島', no: 121, code: 'H3M8', served: true },
@@ -1304,7 +1323,7 @@
     // 100ml の見本：my（マイページ）/ order（キープから注文）/ buy（ボトル購入）/ done（注文完了）/ staff（スタッフ台帳）/ home（はじめに）
     if (look === 'my' || look === 'order' || look === 'buy' || look === 'done') {
       MY_EG = JSON.parse(MY_EG_COPY); state.token = 'preview'; state.registered = true; renderMy(MY_EG);
-      if (look === 'order') { openOrder(); state.pick.o.bottle = 'B-1'; state.pick.o.go = 100; openOrderKeep(); }
+      if (look === 'order') { openOrder(); state.pick.o.bottle = '黒霧島'; state.pick.o.go = 100; openOrderKeep(); }
       if (look === 'buy') openBuy();
       if (look === 'done') showDone(doneEg('キープから注文', 'B-1', 100));
       return true;
