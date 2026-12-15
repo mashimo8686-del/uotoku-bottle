@@ -238,6 +238,7 @@
   .summary b { font-size: 16px; }
   /* まだ選んでいないときの案内は、マスターの絵と文を真ん中にそろえる */
   .summary.ask { justify-content: center; text-align: center; }
+  .summary.ask div { white-space: nowrap; } /* 2行に分けた案内が途中で折り返さないように */
   .price { margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--soft); font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .price b { font-size: 20px; }
 
@@ -1068,7 +1069,7 @@
     $('o-sum').classList.toggle('ask', !(name && go));
     $('o-sum').innerHTML = '<img src="' + MASCOT.hero + '" alt="">' + (name && go
       ? '<div>今回のご注文：<br><b>' + esc(name) + ' ' + mlText(go) + '</b> お持ちします！<br><small class="muted">（キープ残り：' + mlText(remain - go) + '・水割り約' + cups(remain - go) + '杯分）</small></div>'
-      : '<div>' + (name ? '何mlお持ちするか、上から選んでください。' : 'まず、飲むボトルを選んでください。') + '</div>');
+      : '<div>' + (name ? '何mlお持ちするか、<br>上から選んでください。' : 'まず、飲むボトルを<br>選んでください。') + '</div>');
   }
   document.addEventListener('click', function (ev) {
     var btn = ev.target.closest('#o-bottles .chip, #o-go .chip'); if (!btn || btn.disabled) return;
