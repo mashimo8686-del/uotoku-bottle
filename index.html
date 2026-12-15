@@ -298,6 +298,10 @@
   .spinner .boot small { display: block; font-size: 14px; font-weight: 400; color: var(--sub); }
   /* 点々は文字の下に別の行で動かす（文字が揺れないように） */
   .spinner .boot .dots { margin: 6px 0 8px; }
+  /* 前回の画面を先に出している間（最新が届くまで）：小さな案内を出し、ボタンは押せない */
+  .stale-note { display: none; margin: 0 0 10px; padding: 6px 12px; border-radius: 99px; background: var(--card); color: var(--sub); font-size: 13px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  body.stale .stale-note { display: block; }
+  body.stale #main button, body.stale #tabbar button { opacity: .45; pointer-events: none; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .tabs button { flex: 1; min-height: 44px; padding: 10px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; color: var(--ink); }
   .tabs button[aria-selected="true"] { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
@@ -403,6 +407,7 @@
   </svg>
 </header>
 <main id="main" class="sg">
+  <div class="stale-note" role="status">前回の内容です。最新の残りを確認しています…</div>
 
   <!-- 入口 -->
   <section id="v-home">
@@ -743,7 +748,7 @@
   function renderNav(view) {
     var bar = $('tabbar');
     if (view === 'v-staff' || view === 'v-staff-login' || (IS_LINE && !state.registered)) { bar.classList.add('hidden'); return; }
-    var items = state.token
+    var items = (state.token || state.stale)
       ? [['home', 'マイページ'], ['order', 'キープから注文'], ['buy', 'ボトル購入'], ['history', '履歴']]
       : [['home', 'はじめに'], ['new', '新規登録'], ['login', 'ログイン']];
     var noKeep = state.my && !state.my.bottles.some(function (b) { return b.remain > 0; });
@@ -771,7 +776,7 @@
   function call(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
     if (state.preview) return Promise.reject(new Error('見本の画面なので、送信はしません。'));
-    if ($('v-sending').classList.contains('hidden')) { $('spin-t').innerHTML = state.booting ? BOOT_TEXT : '通信中…'; $('spin').classList.remove('hidden'); }
+    if (!state.stale && $('v-sending').classList.contains('hidden')) { $('spin-t').innerHTML = state.booting ? BOOT_TEXT : '通信中…'; $('spin').classList.remove('hidden'); }
     if (IS_LINE) return lineCall(fn, args);
     return new Promise(function (resolve, reject) {
       var r = google.script.run
@@ -1012,9 +1017,11 @@
 
   function loadMyPage() {
     if (state.preview) { renderMy(MY_EG); return Promise.resolve(); } // 見本：見本データで表示
-    return call('getMyPage', state.token).then(renderMy, function (e) { if (!handleExpired(e)) alert(errText(e)); });
+    return call('getMyPage', state.token).then(renderMy, function (e) { if (handleExpired(e)) return; if (state.stale) throw e; alert(errText(e)); });
   }
-  function renderMy(my) {
+  function renderMy(my, cached) {
+      setStale(!!cached);
+      if (!cached) saveCache(my);
       state.my = my;
       if (!my.bottles.length) { // まだボトルを買っていない人は、登録後のトップを出す
         $('top-hello').innerHTML = '<span class="two"><span class="ph">ようこそ、</span><span class="ph">' + esc(my.name) + ' 様！</span></span>';
@@ -1336,7 +1343,7 @@
       view: { head: head, no: 129, code: 'R4T6', lines: same ? ['キープの残り ' + same.remain + 'ml に足しました'] : [] } };
   }
   function openLook(look) {
-    state.preview = true; state.menu = MENU_EG; state.lineName = 'うお徳 太郎'; $('btn-logout').classList.add('hidden');
+    state.preview = true; setStale(false); state.menu = MENU_EG; state.lineName = 'うお徳 太郎'; $('btn-logout').classList.add('hidden');
     $('top-hello').innerHTML = '<span class="two"><span class="ph">ようこそ、</span><span class="ph">' + esc(state.lineName) + ' 様！</span></span>';
     $('o-pop').classList.add('hidden');
     if (look === 'orderpop') { ORDER_CAUTION = 'pop'; look = 'order'; } else ORDER_CAUTION = 'inline';
@@ -1356,6 +1363,16 @@
     if (look === 'home') { show('v-home'); return true; }
     if (look === 'history') { MY_EG = JSON.parse(MY_EG_COPY); state.token = 'preview'; state.registered = true; renderMy(MY_EG); navGo('history'); return true; }
     if (look === 'loading') { show('v-top'); bootSpin(true); return true; }
+    if (look === 'cached') { // 前回の画面を先に出し、3秒後に最新（見本では黒霧島が100ml減った形）に入れ替える
+      MY_EG = JSON.parse(MY_EG_COPY); state.token = null; state.registered = true; renderMy(MY_EG, true);
+      clearTimeout(state.cachedEg);
+      state.cachedEg = setTimeout(function () {
+        if (!state.stale) return;
+        var fresh = JSON.parse(MY_EG_COPY); var hit = false; fresh.bottles.forEach(function (b) { if (!hit && b.bottleName === '黒霧島' && b.remain >= 100) { b.remain -= 100; hit = true; } });
+        state.token = 'preview'; renderMy(fresh);
+      }, 3000);
+      return true;
+    }
     if (look === 'reg') { openNew(); return true; }
     if (look === 'top') { show('v-top'); return true; }
     if (look === 'pass') { openStaffPass(); return true; }
@@ -1386,7 +1403,7 @@
         if (r.my) { renderMy(r.my); return; } // 1回の通信でマイページまで届いた
         return loadMyPage().then(function () { if (state.booting) bootSpin(false); });
       }
-      state.lineName = r.name; openNew(); // LINEで未登録の人は、いきなり新規登録画面を開く
+      setStale(false); state.lineName = r.name; openNew(); // LINEで未登録の人は、いきなり新規登録画面を開く
     };
     // メニュー・本人確認・マイページを1回の通信で受け取る（Apps Script の lineStart）
     call('lineStart', idToken).then(function (r) {
@@ -1396,10 +1413,25 @@
       if (errText(e).indexOf('使えない操作') < 0) throw e;
       // Apps Script がまだ古いとき：今までどおり、本人確認とマイページを順番に読む
       return Promise.all([call('lineLogin', idToken), state.menuReady || Promise.resolve()]).then(function (a) { return signedIn(a[0]); });
-    }).catch(function (e) { bootSpin(false); $('main').innerHTML = '<div class="msg err">' + esc(errText(e)) + '</div>'; });
+    }).catch(function (e) { setStale(false); bootSpin(false); $('main').innerHTML = '<div class="msg err">' + esc(errText(e)) + '</div>'; });
   }
-  function applyMenu(m) {
+  // 前回のマイページをスマホに覚えておき、次に開いたときすぐ出す（そのLINEのお客様のものだけ）
+  var MY_CACHE = 'lineBottleMy1';
+  function saveCache(my) {
+    if (state.preview || !IS_LINE || !state.lineSub || !state.menu) return;
+    try { localStorage.setItem(MY_CACHE, JSON.stringify({ sub: state.lineSub, menu: state.menu, my: my })); } catch (e) {}
+  }
+  function readCache(sub) {
+    try { var c = JSON.parse(localStorage.getItem(MY_CACHE) || 'null'); return c && sub && c.sub === sub && c.my && c.menu ? c : null; } catch (e) { return null; }
+  }
+  function setStale(on) { state.stale = on; document.body.classList.toggle('stale', on); }
+  // 前回の画面を出している間は、ボタンを押しても何もしない（念のため）
+  document.addEventListener('click', function (e) {
+    if (state.stale && e.target.closest && e.target.closest('#main button, #tabbar button')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  function applyMenu(m, cached) {
     if (!m) return;
+    if (!cached) state.menuFresh = true;
     state.menu = m; $('shopName').textContent = m.shopName;
     bottlePicker('n-bottle', 'n');
   }
@@ -1421,10 +1453,16 @@
     $('btn-home-login').classList.add('hidden'); // LINEではLINEのアカウントで本人確認するので、メールでのログインは出さない
     bootSpin(true);
     // メニューはLINEの準備を待たずに先に読み始める（Apps Script が古くて1回で受け取れないときの備え）
-    state.menuReady = call('getMenu').then(function (m) { if (!state.menu) applyMenu(m); });
+    state.menuReady = call('getMenu').then(function (m) { if (!state.menuFresh) applyMenu(m); });
     state.menuReady.catch(function () {});
     var boot = function () {
       liff.init({ liffId: LINE_CONFIG.liffId }).then(function () {
+        if (liff.isLoggedIn()) {
+          var who = liff.getDecodedIDToken();
+          state.lineSub = who && who.sub;
+          var c = readCache(state.lineSub);
+          if (c) { applyMenu(c.menu, true); state.registered = true; renderMy(c.my, true); } // 前回の画面を先に出す
+        }
         lineSignIn();
       }).catch(function (e) { bootSpin(false); $('main').innerHTML = '<div class="msg err">読み込みに失敗しました：' + esc(errText(e)) + '</div>'; });
     };
