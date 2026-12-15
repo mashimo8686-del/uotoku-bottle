@@ -1379,14 +1379,29 @@
 
   function lineSignIn() {
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
-    var login = call('lineLogin', liff.getIDToken());
-    // メニューの読み込み（起動時に先に始めている）と本人確認を同時に待つ
-    Promise.all([login, state.menuReady || Promise.resolve()]).then(function (a) {
-      var r = a[0];
+    var idToken = liff.getIDToken();
+    var signedIn = function (r) {
       state.token = r.token; state.registered = r.registered;
-      if (r.registered) return loadMyPage().then(function () { if (state.booting) bootSpin(false); });
+      if (r.registered) {
+        if (r.my) { renderMy(r.my); return; } // 1回の通信でマイページまで届いた
+        return loadMyPage().then(function () { if (state.booting) bootSpin(false); });
+      }
       state.lineName = r.name; openNew(); // LINEで未登録の人は、いきなり新規登録画面を開く
+    };
+    // メニュー・本人確認・マイページを1回の通信で受け取る（Apps Script の lineStart）
+    call('lineStart', idToken).then(function (r) {
+      applyMenu(r.menu);
+      return signedIn(r);
+    }, function (e) {
+      if (errText(e).indexOf('使えない操作') < 0) throw e;
+      // Apps Script がまだ古いとき：今までどおり、本人確認とマイページを順番に読む
+      return Promise.all([call('lineLogin', idToken), state.menuReady || Promise.resolve()]).then(function (a) { return signedIn(a[0]); });
     }).catch(function (e) { bootSpin(false); $('main').innerHTML = '<div class="msg err">' + esc(errText(e)) + '</div>'; });
+  }
+  function applyMenu(m) {
+    if (!m) return;
+    state.menu = m; $('shopName').textContent = m.shopName;
+    bottlePicker('n-bottle', 'n');
   }
   function startLine() {
     // Apps Script でも LINE でもない所（パソコンでファイルを直接開いた等）では、見た目だけ表示する
@@ -1405,11 +1420,8 @@
     $('btn-logout').classList.add('hidden');
     $('btn-home-login').classList.add('hidden'); // LINEではLINEのアカウントで本人確認するので、メールでのログインは出さない
     bootSpin(true);
-    // メニューはLINEの準備を待たずに先に読み始める（本人確認と同時に進める）
-    state.menuReady = call('getMenu').then(function (m) {
-      state.menu = m; $('shopName').textContent = m.shopName;
-      bottlePicker('n-bottle', 'n');
-    });
+    // メニューはLINEの準備を待たずに先に読み始める（Apps Script が古くて1回で受け取れないときの備え）
+    state.menuReady = call('getMenu').then(function (m) { if (!state.menu) applyMenu(m); });
     state.menuReady.catch(function () {});
     var boot = function () {
       liff.init({ liffId: LINE_CONFIG.liffId }).then(function () {
