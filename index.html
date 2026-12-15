@@ -340,10 +340,16 @@
   .rb b { display: block; font-size: 17px; line-height: 1.3; }
   .rb small { display: block; color: var(--sub); font-size: 12px; line-height: 1.4; }
   /* 名前・メモの欄は細くならないように。長いメモは3行まで（全文はタップした画面で） */
-  .rb > span { min-width: 0; overflow-wrap: anywhere; }
-  .rb > span b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .rb > span small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .rb .shelf { max-width: 96px; }
+  .rb > span { min-width: 0; }
+  /* 名前は少し小さく、「吉／田」のように名前の途中で切れないよう、スペースや「・」の区切りごとにまとめて折り返す */
+  .rb > span b { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rb .nw { white-space: nowrap; }
+  .rb > span small { font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  /* 一覧の棚の札は少し小さく、文字の欄を広く */
+  .rb { gap: 10px; }
+  .rb .shelf { max-width: 72px; padding: 3px 6px 4px; }
+  .rb .shelf b { font-size: 18px; }
+  .rb .shelf.multi b { font-size: 15px; }
   .shelf { display: grid; justify-items: center; padding: 4px 8px 6px; border-radius: 10px; background: var(--navy); color: var(--navy-ink); border: 2px solid var(--gold); line-height: 1.1; }
   .shelf small { color: var(--gold); font-size: 10px; font-weight: 800; }
   .shelf b { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: .04em; color: #fff; }
@@ -1211,6 +1217,9 @@
     { id: 'RB-010', name: '青木', yomi: 'あおき', kind: '黒霧島', shelf: 'B-2', note: '' },
     { id: 'RB-011', name: 'アキちゃん', yomi: 'あきちゃん', kind: '二階堂', shelf: 'C-4', note: 'ニックネーム' },
     { id: 'RB-012', name: '朝日物産', yomi: 'あさひぶっさん', kind: '黒霧島', shelf: 'D-1', note: '会社のボトル' },
+    { id: 'RB-014', name: 'さくら工業 吉田', yomi: 'さくらこうぎょう よしだ', kind: '黒霧島', shelf: '2101', note: '日付：2026.1.10 2本（写真1枚目＝黒霧島、2枚目＝二階堂）', status: 'キープ中' },
+    { id: 'RB-015', name: 'さくら工業 吉田', yomi: 'さくらこうぎょう よしだ', kind: '二階堂', shelf: '2102', note: '日付：2026.1.10 2本（写真1枚目＝黒霧島、2枚目＝二階堂）', status: 'キープ中' },
+    { id: 'RB-016', name: 'みどり商会 吉田・青山', yomi: 'みどりしょうかい よしだ', kind: '黒霧島', shelf: '1801', note: '札の番号は2190を消して2191', status: 'キープ中' },
     { id: 'RB-013', name: 'ひかり物産 山田', yomi: 'ひかりぶっさん やまだ', kind: '二階堂', shelf: '1880／1881', note: '上に「(1200) ひかり物産」の書き込み札が2枚（ひかり物産…／山田 1881）', status: 'キープ中' }
   ];
   function hira(s) { return String(s || '').trim().replace(/[\uff01-\uff5e]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
@@ -1219,7 +1228,16 @@
   state.realHits = {}; state.realCache = {};
   function realById(id) { return (state.preview ? REAL_EG : []).concat(Object.keys(state.realHits).map(function (k) { return state.realHits[k]; })).filter(function (r) { return r.id === id; })[0]; }
   function realKind(r) { return r.brand || r.kind || ''; }
-  function realNote(r) { return [realKind(r), r.note || r.memo, r.status].filter(Boolean).join('・'); }
+  // メモの中の写真番号（「(IMG_3947=黒霧島、IMG_3952=二階堂)」など）はお店の画面には出さない
+  function realMemo(m) {
+    return String(m || '').replace(/[（(][^（()）]*IMG[_＿]?\d+[^（()）]*[）)]/gi, '')
+      .replace(/IMG[_＿]?\d+(\s*[=＝:：]\s*[^\s、,，・)）]*)?/gi, '').replace(/[、,，\s]+$/, '').replace(/^[、,，\s]+/, '').trim();
+  }
+  function realNote(r) { return [realKind(r), realMemo(r.note || r.memo), r.status].filter(Boolean).join('・'); }
+  // 名前はスペースや「・」の区切りごとに折り返す（長すぎるかたまりは途中で折り返す）
+  function realName(n) {
+    return String(n || '').split(/([\s・]+)/).map(function (p) { return p && !/^[\s・]+$/.test(p) && p.length <= 8 ? '<span class="nw">' + esc(p) + '</span>' : esc(p); }).join('');
+  }
   function realPhoto(r, lg, src) {
     src = src || r.thumb;
     if (src) return '<div class="rphoto' + (lg ? ' lg' : '') + '"><img class="real" src="' + esc(src) + '" alt=""></div>';
@@ -1249,7 +1267,7 @@
   function realRows(list) {
     return list.length ? list.map(function (r) {
       return '<button type="button" class="rb" onclick="pickReal(\'' + esc(r.id) + '\')">' + realPhoto(r) +
-        '<span><b>' + esc(r.name) + '</b><small>' + esc(realNote(r)) + '</small></span>' + shelfBadge(r) + '</button>';
+        '<span><b>' + realName(r.name) + '</b><small>' + esc(realNote(r)) + '</small></span>' + shelfBadge(r) + '</button>';
     }).join('') : '<p class="muted" style="text-align:center;margin:8px 0 0">見つかりませんでした。</p>';
   }
   var realTimer = null;
@@ -1342,6 +1360,7 @@
     if (look === 'real') { openReal(); $('r-q').value = 'と'; renderReal(); return true; }
     if (look === 'pick') { pickReal('RB-001'); return true; }
     if (look === 'picklong') { pickReal('RB-013'); return true; }
+    if (look === 'realname') { openReal(); $('r-q').value = 'よしだ'; $('r-list').innerHTML = realRows(REAL_EG.filter(function (r) { return /^RB-01[3-6]$/.test(r.id); })); return true; }
     return false;
   }
 
