@@ -782,7 +782,7 @@
   }
   // LINE の中では Apps Script を API として呼ぶ（Content-Type を text/plain にして余計な確認通信を避ける）
   function lineCall(fn, args) {
-    var done = function () { $('spin').classList.add('hidden'); };
+    var done = function () { if (!state.booting) $('spin').classList.add('hidden'); }; // 起動中は、画面が出るまで読み込み案内を出したままにする
     return fetch(LINE_CONFIG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
       .then(function (res) { return res.json(); })
       .then(function (j) { done(); if (j.error) throw new Error(j.error); return j.ok; },
@@ -1379,11 +1379,14 @@
 
   function lineSignIn() {
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
-    call('lineLogin', liff.getIDToken()).then(function (r) {
+    var login = call('lineLogin', liff.getIDToken());
+    // メニューの読み込み（起動時に先に始めている）と本人確認を同時に待つ
+    Promise.all([login, state.menuReady || Promise.resolve()]).then(function (a) {
+      var r = a[0];
       state.token = r.token; state.registered = r.registered;
-      if (r.registered) return loadMyPage();
+      if (r.registered) return loadMyPage().then(function () { if (state.booting) bootSpin(false); });
       state.lineName = r.name; openNew(); // LINEで未登録の人は、いきなり新規登録画面を開く
-    }, function (e) { $('main').innerHTML = '<div class="msg err">' + esc(errText(e)) + '</div>'; });
+    }).catch(function (e) { bootSpin(false); $('main').innerHTML = '<div class="msg err">' + esc(errText(e)) + '</div>'; });
   }
   function startLine() {
     // Apps Script でも LINE でもない所（パソコンでファイルを直接開いた等）では、見た目だけ表示する
@@ -1402,13 +1405,15 @@
     $('btn-logout').classList.add('hidden');
     $('btn-home-login').classList.add('hidden'); // LINEではLINEのアカウントで本人確認するので、メールでのログインは出さない
     bootSpin(true);
+    // メニューはLINEの準備を待たずに先に読み始める（本人確認と同時に進める）
+    state.menuReady = call('getMenu').then(function (m) {
+      state.menu = m; $('shopName').textContent = m.shopName;
+      bottlePicker('n-bottle', 'n');
+    });
+    state.menuReady.catch(function () {});
     var boot = function () {
       liff.init({ liffId: LINE_CONFIG.liffId }).then(function () {
-        return call('getMenu').then(function (m) {
-          state.menu = m; $('shopName').textContent = m.shopName;
-          bottlePicker('n-bottle', 'n');
-          lineSignIn();
-        });
+        lineSignIn();
       }).catch(function (e) { bootSpin(false); $('main').innerHTML = '<div class="msg err">読み込みに失敗しました：' + esc(errText(e)) + '</div>'; });
     };
     if (window.liff) return boot();
