@@ -229,6 +229,9 @@
   .stepper button:disabled { opacity: .3; }
   .st-val { flex: 1; text-align: center; line-height: 1.25; }
   .st-val b { display: block; font-size: 28px; }
+  /* 購入画面の「お店の今までのボトルより○円お得」 */
+  .otoku { margin: 8px 0 0; text-align: center; font-size: 15px; font-weight: 800; color: var(--accent); }
+  .otoku b { font-size: 20px; }
   .st-val small { display: block; font-size: 13px; color: var(--sub); font-weight: 700; }
   .summary { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 12px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); font-size: 14px; }
   .summary img { width: 58px; height: 58px; border-radius: 50%; flex: none; }
@@ -788,6 +791,7 @@
       '</div><div class="hidden" id="' + key + '-otherbox"><input id="' + key + '-other" type="text" maxlength="40" placeholder="ボトル名を入力" style="margin-top:8px"></div>' +
       '<label>購入する量<small class="muted" style="font-weight:400">（100mlずつ・' + m.maxBuyMl + 'mlまで）</small></label>' +
       '<div class="stepper" id="' + key + '-go"><button type="button" data-d="-1" aria-label="100ml減らす">－</button><div class="st-val" id="' + key + '-goval"></div><button type="button" data-d="1" aria-label="100ml増やす">＋</button></div>' +
+      '<p class="otoku hidden" id="' + key + '-otoku"></p>' +
       '<label style="margin-top:36px">今回は何mlお持ちしますか？</label><div class="chips lpick" data-k="drink" id="' + key + '-drink"></div>' +
       '<div class="price hidden" id="' + key + '-price"></div>';
     renderRecent(key + '-other');
@@ -857,9 +861,14 @@
     state.menu.bottles.forEach(function (b) { if (b.name === name) item = b; });
     return item;
   }
+  var SHOP_BOTTLE = { ml: 720, price: 4500 }; // お店の今までのボトル
   function renderGo(key) {
     var g = state.pick[key].go || 0, box = $(key + '-go');
     $(key + '-goval').innerHTML = g ? '<b>' + g + 'ml</b><small>水割り約' + cups(g) + '杯分・' + yen(g / 100 * menuUnit(key)) + '</small>' : '<b>0ml</b><small>＋を押して選んでください</small>';
+    // お店の今までのボトル（720ml 4,500円）と比べたお得額。100mlごとに125円
+    var save = Math.round(g * SHOP_BOTTLE.price / SHOP_BOTTLE.ml - g / 100 * menuUnit(key));
+    $(key + '-otoku').innerHTML = 'お店の今までのボトルより<b>' + yen(save) + '</b>お得';
+    $(key + '-otoku').classList.toggle('hidden', !(g && save > 0));
     box.querySelector('[data-d="-1"]').disabled = !g;
     box.querySelector('[data-d="1"]').disabled = g >= state.menu.maxBuyMl;
   }
