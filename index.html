@@ -380,6 +380,17 @@
   .rphoto img.real { height: 100%; width: 100%; max-width: none; object-fit: cover; filter: none; }
   .rphoto.lg img.real { object-fit: contain; }
   .rphoto.lg .fuda { font-size: 20px; padding: 6px 7px; }
+  .rf-open { margin-top: 16px; }
+  .rf-lead { font-weight: 700; font-size: 15px; margin: 0 0 6px; }
+  #rf-prev img { display: block; width: 100%; max-height: 300px; object-fit: contain; border-radius: 10px; margin: 10px 0 12px; background: var(--soft); }
+  .rc-photo { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); overflow: hidden; }
+  .rc-photo img { display: block; width: 100%; height: 200px; object-fit: contain; }
+  .rc-photo.big img { height: auto; max-height: none; }
+  .rc-next { margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: var(--soft); font-size: 14px; }
+  .rc-next b { font-size: 17px; }
+  .rc-raw { margin-top: 12px; font-size: 13px; color: var(--sub); }
+  .rc-raw pre { white-space: pre-wrap; word-break: break-all; font-family: inherit; background: var(--soft); padding: 8px 10px; border-radius: 8px; margin: 6px 0 0; color: var(--ink); }
+  .rf-tag { font-size: 15px; font-weight: 700; margin: 12px 0 16px; }
   .rphoto .ph-eg { position: absolute; top: 6px; left: 6px; font-size: 10px; color: #fff; background: rgba(0,0,0,.45); padding: 1px 6px; border-radius: 99px; }
   .rpick-name { text-align: center; margin: 14px 0 2px; font-size: 22px; font-weight: 800; }
   .rpick-sub { text-align: center; color: var(--sub); font-size: 13px; margin: 0 0 12px; }
@@ -458,7 +469,60 @@
       <input id="r-q" class="rsearch" type="search" placeholder="例）と　k" autocomplete="off" oninput="renderReal()">
       <p class="muted" style="margin:6px 0 0"><span class="two"><span class="ph">ひらがなかアルファベットを1文字入れると、</span><span class="ph">その文字で始まるボトルが出ます。</span><br><span class="ph">漢字の名前は、よみで出ます。</span></span></p>
       <div class="rlist" id="r-list"></div>
+      <button class="btn sub rf-open" type="button" onclick="openRealNew()">＋ 新規の申込書を取り込む</button>
       <button class="btn ghost" type="button" onclick="backFromStaff()">トップへ戻る</button>
+    </div>
+  </section>
+
+  <!-- スタッフ専用：リアルボトルの新規（申込書を撮る） -->
+  <section id="v-real-new" class="hidden">
+    <div class="card">
+      <p class="rf-lead"><span class="two"><span class="ph">お客さんに書いてもらった申込書を撮ると、</span><span class="ph">字を読み取って台帳に入れます。</span></span></p>
+      <p class="muted" style="margin:0 0 4px"><span class="two"><span class="ph">申込書の全体が入るように、</span><span class="ph">明るいところで真上から撮ってください。</span></span></p>
+      <div id="rf-prev"></div>
+      <input id="rf-cam" type="file" accept="image/*" capture="environment" class="hidden" onchange="rfPicked(this)">
+      <input id="rf-lib" type="file" accept="image/*" class="hidden" onchange="rfPicked(this)">
+      <button class="btn navy" type="button" onclick="$('rf-cam').click()">申込書を撮る<i aria-hidden="true">›</i></button>
+      <button class="btn sub" type="button" style="margin-top:10px" onclick="$('rf-lib').click()">撮った写真から選ぶ</button>
+      <div id="rf-msg"></div>
+      <button class="btn ghost" type="button" onclick="rfBack()">探す画面へ戻る</button>
+    </div>
+  </section>
+
+  <!-- スタッフ専用：リアルボトルの新規（読み取った字を確かめて登録） -->
+  <section id="v-real-check" class="hidden">
+    <div class="card">
+      <button type="button" class="rc-photo" id="rc-photo" onclick="this.classList.toggle('big')" aria-label="申込書の写真（押すと大きくなります）"></button>
+      <p class="muted" style="margin:4px 0 0;text-align:center">写真を押すと大きくなります</p>
+      <div id="rc-read"></div>
+      <label for="rc-name">札の名前</label>
+      <input id="rc-name" type="text" autocomplete="off" maxlength="40">
+      <label for="rc-yomi">よみ<small class="muted" style="font-weight:400">（ひらがな。連名はスペースで区切る）</small></label>
+      <input id="rc-yomi" type="text" autocomplete="off" maxlength="60" placeholder="例）やまもと いちろう">
+      <label>銘柄</label>
+      <div class="chips" id="rc-brands"></div>
+      <input id="rc-brand-other" type="text" class="hidden" style="margin-top:8px" maxlength="20" placeholder="銘柄を入れてください">
+      <label for="rc-memo">メモ<small class="muted" style="font-weight:400">（なくてもよい）</small></label>
+      <input id="rc-memo" type="text" autocomplete="off" maxlength="100">
+      <div class="rc-next" id="rc-next"></div>
+      <details class="rc-raw"><summary>読み取った字をすべて見る</summary><pre id="rc-text"></pre></details>
+      <div id="rc-msg"></div>
+      <button class="btn navy" type="button" onclick="rfSubmit()">この内容で台帳に入れる<i aria-hidden="true">›</i></button>
+      <button class="btn sub" type="button" style="margin-top:10px" onclick="rfRetake()">撮り直す</button>
+      <button class="btn ghost" type="button" onclick="rfBack()">やめて探す画面へ戻る</button>
+    </div>
+  </section>
+
+  <!-- スタッフ専用：リアルボトルの新規（入れました） -->
+  <section id="v-real-added" class="hidden">
+    <div class="card" style="text-align:center">
+      <p class="rf-lead" style="margin-top:0">台帳に入れました。</p>
+      <div class="rpick-row" id="ra-shelf"></div>
+      <p class="rpick-name" id="ra-name"></p>
+      <p class="rpick-sub" id="ra-sub"></p>
+      <p class="rf-tag" id="ra-tag"></p>
+      <button class="btn navy" type="button" onclick="openRealNew()">続けて取り込む<i aria-hidden="true">›</i></button>
+      <button class="btn sub" type="button" style="margin-top:10px" onclick="openReal(); show('v-real')">探す画面へ</button>
     </div>
   </section>
 
@@ -670,7 +734,7 @@
   setTimeout(fillHomeExample, 0);
 
   var state = { menu: null, token: null, staffToken: null, my: null, staff: null, staffTab: 'orders', pick: {} };
-  var VIEWS = ['v-home', 'v-top', 'v-staff-pass', 'v-real', 'v-real-pick', 'v-sending', 'v-new', 'v-login', 'v-forgot', 'v-my', 'v-history', 'v-order', 'v-buy', 'v-done', 'v-staff-login', 'v-staff'];
+  var VIEWS = ['v-home', 'v-top', 'v-staff-pass', 'v-real', 'v-real-pick', 'v-real-new', 'v-real-check', 'v-real-added', 'v-sending', 'v-new', 'v-login', 'v-forgot', 'v-my', 'v-history', 'v-order', 'v-buy', 'v-done', 'v-staff-login', 'v-staff'];
 
   function $(id) { return document.getElementById(id); }
   function fillHomeExample() {
@@ -686,7 +750,9 @@
     'v-order': ['キープから注文', ''], 'v-buy': ['ボトルを購入', ''], 'v-done': ['<span class="two">ご注文ありがとう<br>ございます！</span>', ''],
     'v-staff-login': ['スタッフ画面', ''], 'v-staff': ['スタッフ画面', '注文台帳・残量'],
     'v-top': ['<span>LINE</span><span>ボトル</span>', ''], 'v-staff-pass': ['スタッフ専用', ''],
-    'v-real': ['リアルボトルを探す', 'スタッフ専用'], 'v-real-pick': ['リアルボトル', 'スタッフ専用']
+    'v-real': ['リアルボトルを探す', 'スタッフ専用'], 'v-real-pick': ['リアルボトル', 'スタッフ専用'],
+    'v-real-new': ['リアルボトルの新規', '申込書を撮る'], 'v-real-check': ['リアルボトルの新規', '読み取った字の確認'],
+    'v-real-added': ['リアルボトルの新規', 'スタッフ専用']
   };
   // 最初に開いたときだけ、通信中の代わりに「ただいま読み込んでおります」を出す
   var BOOT_TEXT = '<div class="boot"><span>ただいま読み込んでおります</span><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><small>少しお時間がかかります。</small></div>';
@@ -1316,6 +1382,113 @@
       if (full.photo && state.realPick === r) $('rp-photo').innerHTML = realPhoto(r, true, full.photo);
     }, function (e) { realExpired(e); });
   }
+  // ---- リアルボトルの新規（お客さんの申込書を撮って、台帳に1行足す）----
+  // 写真はスマホの中で小さくしてから Apps Script に送り、Googleドライブの共有しないフォルダ「リアルボトル申込書」に置く
+  // 字はドライブの読み取り（OCR）で読み、スタッフが写真と見比べて直してから登録する
+  // IDと棚番号は、登録ボタンを押したときに Apps Script が「シートにある一番大きい番号の次」を振る
+  // RF_EG は ?look= の見本画面だけで使う見本データ（作り名）
+  var RF_EG = { uploadId: 'eg', brands: ['黒霧島', '二階堂', '赤霧島'], next: { id: '269', shelf: '2203' },
+    text: 'ボトルキープ申込書\nお名前　山本 一郎\nふりがな　やまもと いちろう\n銘柄　黒霧島\n電話　090-0000-0000',
+    guess: { name: '山本 一郎', yomi: 'やまもと いちろう', brand: '黒霧島', memo: '' } };
+  var RF_EG_PHOTO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300"><rect width="420" height="300" fill="#fffdf6"/><text x="210" y="40" font-size="22" text-anchor="middle" font-family="sans-serif" fill="#222">ボトルキープ申込書（見本）</text><g font-family="sans-serif" font-size="18" fill="#333"><text x="30" y="95">お名前</text><text x="30" y="145">ふりがな</text><text x="30" y="195">銘柄</text><text x="30" y="245">電話</text></g><g stroke="#999"><line x1="120" y1="100" x2="390" y2="100"/><line x1="120" y1="150" x2="390" y2="150"/><line x1="120" y1="200" x2="390" y2="200"/><line x1="120" y1="250" x2="390" y2="250"/></g><g font-family="cursive,serif" font-size="24" fill="#1b2a6b"><text x="135" y="94">山本 一郎</text><text x="135" y="144">やまもと いちろう</text><text x="135" y="194">黒霧島</text><text x="135" y="244">090-0000-0000</text></g></svg>');
+  state.rf = null; state.rfPhoto = '';
+  function openRealNew() {
+    state.rf = null; state.rfPhoto = '';
+    $('rf-cam').value = ''; $('rf-lib').value = ''; $('rf-prev').innerHTML = ''; msg('rf-msg', '');
+    show('v-real-new');
+  }
+  // まだ台帳に入れていない申込書の写真は、やめたときに片付ける
+  function rfDiscard() {
+    var rf = state.rf; state.rf = null;
+    if (!rf || rf.added || state.preview || !rf.uploadId) return;
+    call('staffRealDiscardForm', state.staffRealToken, rf.uploadId).catch(function () {});
+  }
+  function rfBack() { rfDiscard(); openReal(); }
+  function rfRetake() { rfDiscard(); openRealNew(); }
+  // 写真を長い辺1800pxのJPEGにする（通信を軽くするため）
+  function shrinkImage(file, max, q) {
+    return new Promise(function (ok, ng) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', q));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); ng(); };
+      img.src = url;
+    });
+  }
+  function rfPicked(input) {
+    var f = input.files && input.files[0];
+    input.value = '';
+    if (!f) return;
+    msg('rf-msg', '');
+    shrinkImage(f, 1800, 0.85).then(function (dataUrl) {
+      state.rfPhoto = dataUrl;
+      $('rf-prev').innerHTML = '<img src="' + dataUrl + '" alt="申込書の写真">';
+      if (state.preview) return rfShowCheck(JSON.parse(JSON.stringify(RF_EG)));
+      var p = call('staffRealReadForm', state.staffRealToken, dataUrl);
+      $('spin-t').innerHTML = '申込書の字を読み取っています…<br><small>少しお時間がかかります。</small>';
+      p.then(rfShowCheck, function (e) { if (!realExpired(e)) msg('rf-msg', errText(e)); });
+    }, function () { msg('rf-msg', '写真を開けませんでした。もう一度撮ってください。'); });
+  }
+  function rfShowCheck(r) {
+    state.rf = r;
+    var g = r.guess || {};
+    $('rc-photo').classList.remove('big');
+    $('rc-photo').innerHTML = '<img src="' + state.rfPhoto + '" alt="">';
+    $('rc-name').value = g.name || ''; $('rc-yomi').value = g.yomi || ''; $('rc-memo').value = g.memo || '';
+    var brands = (r.brands && r.brands.length ? r.brands : ['黒霧島', '二階堂', '赤霧島']).slice();
+    var other = g.brand && brands.indexOf(g.brand) < 0;
+    $('rc-brands').innerHTML = brands.concat(['その他']).map(function (b) {
+      var on = b === 'その他' ? other : b === g.brand;
+      return '<button type="button" class="chip" aria-pressed="' + on + '" data-b="' + esc(b) + '" onclick="rfBrandPick(this)">' + esc(b) + '</button>';
+    }).join('');
+    $('rc-brand-other').value = other ? g.brand : '';
+    $('rc-brand-other').classList.toggle('hidden', !other);
+    var got = g.name || g.yomi || g.brand;
+    msg('rc-read', got ? '読み取った字を入れました。写真と見比べて、違うところを直してください。' : '字をうまく読み取れませんでした。写真を見ながら入れてください。', got ? 'info' : 'err');
+    $('rc-next').innerHTML = '入れると <b>ID ' + esc(r.next.id) + '</b>・<b>棚番号 ' + esc(r.next.shelf) + '</b> になります<br><small class="muted">（入れるボタンを押したときに決まります）</small>';
+    $('rc-text').textContent = r.text || '（読み取れた字はありません）';
+    msg('rc-msg', '');
+    show('v-real-check');
+  }
+  function rfBrandPick(btn) {
+    Array.prototype.forEach.call($('rc-brands').querySelectorAll('.chip'), function (c) { c.setAttribute('aria-pressed', String(c === btn)); });
+    var other = btn.getAttribute('data-b') === 'その他';
+    $('rc-brand-other').classList.toggle('hidden', !other);
+    if (other) $('rc-brand-other').focus();
+  }
+  function rfBrand() {
+    var on = $('rc-brands').querySelector('.chip[aria-pressed="true"]');
+    if (!on) return '';
+    var b = on.getAttribute('data-b');
+    return b === 'その他' ? $('rc-brand-other').value.trim() : b;
+  }
+  function rfSubmit() {
+    var rf = state.rf; if (!rf) return;
+    var name = $('rc-name').value.trim();
+    var yomi = hira($('rc-yomi').value).replace(/[\s　]+/g, ' ').trim();
+    var brand = rfBrand(), memo = $('rc-memo').value.trim();
+    if (!name) return msg('rc-msg', '札の名前を入れてください。');
+    if (!yomi) return msg('rc-msg', 'よみを入れてください。');
+    if (/[^ぁ-ゖー ]/.test(yomi)) return msg('rc-msg', 'よみは、ひらがなで入れてください（英字の名前も読みをひらがなで）。');
+    if (!brand) return msg('rc-msg', '銘柄を選んでください。');
+    var form = { name: name, yomi: yomi, brand: brand, memo: memo };
+    if (state.preview) return rfShowAdded({ id: rf.next.id, shelf: rf.next.shelf, name: name, brand: brand });
+    call('staffRealAddForm', state.staffRealToken, rf.uploadId, form).then(function (res) {
+      rf.added = true; state.realCache = {}; rfShowAdded(res);
+    }, function (e) { if (!realExpired(e)) msg('rc-msg', errText(e)); });
+  }
+  function rfShowAdded(res) {
+    $('ra-shelf').innerHTML = shelfBadge({ shelf: res.shelf }, true);
+    $('ra-name').textContent = res.name;
+    $('ra-sub').textContent = res.brand + '・ID ' + res.id;
+    $('ra-tag').textContent = '札に「' + res.shelf + '」と書いて、棚に置いてください。';
+    show('v-real-added');
+  }
   // 見本の画面を開く（?look=reg / top / pass / real / pick）。データは読み書きしない
   // 量はすべて ml。100mlごとに500円（水割り約3杯分）の量り売りだけ。一度に買えるのは1800ml（9,000円）まで
   var MENU_EG = { shopName: 'うお徳', maxBuyMl: 1800, orderMl: [100, 200, 300], cupsPer100: 3,
@@ -1379,6 +1552,10 @@
     if (look === 'pass') { openStaffPass(); return true; }
     if (look === 'real') { openReal(); $('r-q').value = 'と'; renderReal(); return true; }
     if (look === 'pick') { pickReal('RB-001'); return true; }
+    if (look === 'rnew') { openRealNew(); return true; }
+    if (look === 'rcheck') { state.rfPhoto = RF_EG_PHOTO; rfShowCheck(JSON.parse(JSON.stringify(RF_EG))); return true; }
+    if (look === 'rcheckng') { state.rfPhoto = RF_EG_PHOTO; var ng = JSON.parse(JSON.stringify(RF_EG)); ng.text = ''; ng.guess = {}; rfShowCheck(ng); return true; }
+    if (look === 'rdone') { rfShowAdded({ id: '269', shelf: '2203', name: '山本 一郎', brand: '黒霧島' }); return true; }
     if (look === 'picklong') { pickReal('RB-013'); return true; }
     if (look === 'realname') { openReal(); $('r-q').value = 'よしだ'; $('r-list').innerHTML = realRows(REAL_EG.filter(function (r) { return /^RB-01[3-6]$/.test(r.id); })); return true; }
     return false;
