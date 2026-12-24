@@ -1388,9 +1388,9 @@
   // IDと棚番号は、登録ボタンを押したときに Apps Script が「シートにある一番大きい番号の次」を振る
   // RF_EG は ?look= の見本画面だけで使う見本データ（作り名）
   var RF_EG = { uploadId: 'eg', brands: ['黒霧島', '二階堂', '赤霧島'], next: { id: '269', shelf: '2203' },
-    text: 'ボトルキープ申込書\nお名前　山本 一郎\nふりがな　やまもと いちろう\n銘柄　黒霧島\n電話　090-0000-0000',
-    guess: { name: '山本 一郎', yomi: 'やまもと いちろう', brand: '黒霧島', memo: '' } };
-  var RF_EG_PHOTO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300"><rect width="420" height="300" fill="#fffdf6"/><text x="210" y="40" font-size="22" text-anchor="middle" font-family="sans-serif" fill="#222">ボトルキープ申込書（見本）</text><g font-family="sans-serif" font-size="18" fill="#333"><text x="30" y="95">お名前</text><text x="30" y="145">ふりがな</text><text x="30" y="195">銘柄</text><text x="30" y="245">電話</text></g><g stroke="#999"><line x1="120" y1="100" x2="390" y2="100"/><line x1="120" y1="150" x2="390" y2="150"/><line x1="120" y1="200" x2="390" y2="200"/><line x1="120" y1="250" x2="390" y2="250"/></g><g font-family="cursive,serif" font-size="24" fill="#1b2a6b"><text x="135" y="94">山本 一郎</text><text x="135" y="144">やまもと いちろう</text><text x="135" y="194">黒霧島</text><text x="135" y="244">090-0000-0000</text></g></svg>');
+    text: 'ボトルキープ申込書\nお名前　山本 一郎\nふりがな　やまもと いちろう\n銘柄　黒霧島\n備考　会社のボトル',
+    guess: { name: '山本 一郎', yomi: 'やまもと いちろう', brand: '黒霧島', memo: '会社のボトル' } };
+  var RF_EG_PHOTO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300"><rect width="420" height="300" fill="#fffdf6"/><text x="210" y="40" font-size="22" text-anchor="middle" font-family="sans-serif" fill="#222">ボトルキープ申込書（見本）</text><g font-family="sans-serif" font-size="18" fill="#333"><text x="30" y="95">お名前</text><text x="30" y="145">ふりがな</text><text x="30" y="195">銘柄</text><text x="30" y="245">備考</text></g><g stroke="#999"><line x1="120" y1="100" x2="390" y2="100"/><line x1="120" y1="150" x2="390" y2="150"/><line x1="120" y1="200" x2="390" y2="200"/><line x1="120" y1="250" x2="390" y2="250"/></g><g font-family="cursive,serif" font-size="24" fill="#1b2a6b"><text x="135" y="94">山本 一郎</text><text x="135" y="144">やまもと いちろう</text><text x="135" y="194">黒霧島</text><text x="135" y="244">会社のボトル</text></g></svg>');
   state.rf = null; state.rfPhoto = '';
   function openRealNew() {
     state.rf = null; state.rfPhoto = '';
