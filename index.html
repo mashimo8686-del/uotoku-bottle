@@ -1364,6 +1364,7 @@
     call('staffRealLogin', w).then(function (r) {
       state.staffRealToken = r.token;
       state.realList = Array.isArray(r.list) ? r.list : null; // 一覧（写真なし）はここで1回だけ
+      state.realOld = !state.realList; // 前の Apps Script のとき（一覧を返さない）は、1文字ずつ聞く形で動く
       openReal();
     }, function (e) { msg('sp-msg', errText(e)); });
   }
@@ -1374,7 +1375,7 @@
   }
   function openReal() {
     $('r-q').value = ''; renderReal(); show('v-real');
-    if (state.preview || state.realList || !state.staffRealToken) return;
+    if (state.preview || state.realList || state.realOld || !state.staffRealToken) return;
     // 入館証は残っているのに一覧を持っていないとき（画面を開き直したあとなど）は、一覧だけ読み直す
     call('staffRealList', state.staffRealToken).then(function (list) {
       state.realList = Array.isArray(list) ? list : null; renderReal();
