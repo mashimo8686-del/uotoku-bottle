@@ -18,13 +18,15 @@
 
 ## 3. プログラムを載せる（マッシーさん、5分）
 GitHub とつなぐと、こちらが直すたびに自動で載ります（コピペ不要）。
-1. 左のメニュー「Workers & Pages」→「Create」→「Import a repository」（GitHub とつなぐ）。
-2. GitHub の許可画面で、`uotoku-bottle` だけを選んで許可。
-3. 設定：
-   - Project name：`uotoku-bottle-api`
-   - Root directory（Path）：`worker`
-   - Production branch：`claude/project-thread-6iwl7e`（今の作業ブランチ）
-4. 「Deploy」。できた URL（`https://uotoku-bottle-api.○○.workers.dev`）を教えてください。
+1. 左のメニュー「Workers & Pages」→「アプリケーションを作成」（Create application）→「GitHub」を選ぶ。
+2. GitHub の許可画面が出たら、`uotoku-bottle` だけを選んで許可。リポジトリの一覧から `uotoku-bottle` を選ぶ。
+3. 設定の画面で：
+   - プロジェクト名（Project name）：`uotoku-bottle-api`（この名前ちょうど）
+   - ルートディレクトリ（Root directory / Path）：`worker`
+   - ブランチ（Git branch）が選べたら：`claude/project-thread-6iwl7e`
+4. 「保存してデプロイ」（Save and Deploy）。
+5. ブランチを選ぶ欄が無くて失敗したら：できた Worker の「設定」→「ビルド」で Git ブランチを `claude/project-thread-6iwl7e`、ルートディレクトリを `worker` にして保存 →「デプロイ」画面でもう一度ビルド。
+6. できたら `https://uotoku-bottle-api.○○.workers.dev` の URL が出ます。末尾に `/speed` を付けて開くと速さくらべの画面です。
 
 ## 4. 値を入れる（マッシーさん、Cloudflare と Apps Script）
 Cloudflare：Workers の `uotoku-bottle-api` →「Settings」→「Variables and Secrets」→「Add」。
