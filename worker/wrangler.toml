@@ -18,4 +18,4 @@ keep_vars = true
 binding = "DB"
 database_name = "uotoku-bottle"
 # Cloudflare で D1 を作ったら、その「Database ID」をここに入れます（秘密ではありません）
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "f06a671a-3355-4217-9770-4e260b46dbc2"
