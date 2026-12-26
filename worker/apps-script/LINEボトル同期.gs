@@ -19,6 +19,9 @@
  *   cfSetupTrigger … 5分ごとの同期を始める
  *   cfSync         … 今すぐ1回同期する（戻すときの前にも使う）
  *   cfStopTrigger  … 5分ごとの同期を止める
+ *   cfResetAll     … 本番開始のとき：テストの記録（顧客・ボトル・履歴）を Cloudflare とシートの両方から消す。
+ *                    台帳のコピーを先に作ってから消します。メニュー・設定・リアルボトルは残します。
+ *                    動かすには、スクリプト プロパティに CF_RESET_CONFIRM ＝ 全部消す を入れてから実行（終わると自動で消えます）
  */
 
 var CF_SHEETS = { customers: '顧客', bottles: 'ボトル', history: '履歴', menu: 'メニュー', settings: '設定' };
@@ -143,4 +146,39 @@ function cfSetupTrigger() {
 
 function cfStopTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cfSync') ScriptApp.deleteTrigger(t); });
+}
+
+/**
+ * 本番開始のとき：テストの記録（顧客・ボトル・履歴）を全部消す。
+ * 順番：①5分ごとの同期を止める ②台帳をまるごとコピー（バックアップ） ③Cloudflare を消す ④シートの3枚の中身（見出しの下）を消す ⑤同期を再開
+ * Cloudflare で失敗したら、シートには触りません。メニュー・設定・リアルボトル・お客さん別は残します。
+ */
+function cfResetAll() {
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('CF_RESET_CONFIRM') !== '全部消す') {
+    throw new Error('消す前の確認：スクリプト プロパティに CF_RESET_CONFIRM ＝ 全部消す を入れてから、もう一度実行してください。');
+  }
+  p.deleteProperty('CF_RESET_CONFIRM'); // 1回きり
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  var hadTrigger = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'cfSync'; });
+  try {
+    cfStopTrigger();
+    var ss = SpreadsheetApp.getActive();
+    var name = ss.getName() + '_バックアップ_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd_HHmm');
+    var copy = ss.copy(name);
+    console.log('バックアップを作りました：「' + name + '」（ドライブのマイドライブ）' + copy.getUrl());
+    var r = cfPost_('/reset', { confirm: '顧客・ボトル・履歴を全部消す' });
+    console.log('Cloudflare から消しました：顧客 ' + r.customers + '人、ボトル ' + r.bottles + '本、履歴 ' + r.history + '行');
+    [CF_SHEETS.customers, CF_SHEETS.bottles, CF_SHEETS.history].forEach(function (n) {
+      var sh = ss.getSheetByName(n);
+      var last = sh.getLastRow();
+      if (last > 1) sh.getRange(2, 1, last - 1, sh.getLastColumn()).clearContent();
+    });
+    p.setProperty('CF_SYNC_REV', String(r.rev));
+    console.log('シートの「顧客」「ボトル」「履歴」の中身を消しました（見出しは残しています）。');
+  } finally {
+    if (hadTrigger) cfSetupTrigger();
+    lock.releaseLock();
+  }
 }

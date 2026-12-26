@@ -6,6 +6,7 @@
  *   POST /webhook    … LINE からの通知（お客さんの発言への自動返信）
  *   POST /sync       … Apps Script の同期（メニュー・設定をシートから受け取り、増えた記録を返す）
  *   POST /import     … 移行のとき1回だけ。シートの台帳をまるごと受け取る（今の中身は入れ替え）
+ *   POST /reset      … 本番開始のとき：顧客・ボトル・履歴を全部消す（メニュー・設定は残す）。合言葉＋確認の文字が要る
  *   GET  /           … 動いているかの確認（"ok" を返すだけ）
  *   GET  /speed      … 速さくらべの画面（スマホで開くと、今の Apps Script とこの Cloudflare に同じ読み込みを送って時間を並べる）
  *
@@ -57,6 +58,7 @@ export default {
     if (url.pathname === '/webhook') return handleWebhook(env, raw, request.headers.get('x-line-signature') || '');
     if (url.pathname === '/sync') return handleSync(env, raw);
     if (url.pathname === '/import') return handleImport(env, raw);
+    if (url.pathname === '/reset') return handleReset(env, raw);
     return handleApi(env, raw);
   }
 };
@@ -545,6 +547,18 @@ async function handleImport(env, raw) {
   await db.batch(s);
   const rev = await db.prepare(`SELECT v FROM meta WHERE k = 'rev'`).first('v');
   const n = await db.batch([db.prepare(`SELECT COUNT(*) c FROM customers`), db.prepare(`SELECT COUNT(*) c FROM bottles`), db.prepare(`SELECT COUNT(*) c FROM history`)]);
+  return json({ ok: true, rev, customers: n[0].results[0].c, bottles: n[1].results[0].c, history: n[2].results[0].c });
+}
+
+/** 本番開始のとき：テストの記録（顧客・ボトル・履歴）を全部消す。メニュー・設定は残す */
+async function handleReset(env, raw) {
+  let body; try { body = JSON.parse(raw || '{}'); } catch (e) { return json({ error: 'bad' }, 400); }
+  if (!(await checkSyncKey(env, body))) return json({ error: 'forbidden' }, 403);
+  if (body.confirm !== '顧客・ボトル・履歴を全部消す') return json({ error: 'confirm' }, 400);
+  const db = env.DB;
+  const n = await db.batch([db.prepare(`SELECT COUNT(*) c FROM customers`), db.prepare(`SELECT COUNT(*) c FROM bottles`), db.prepare(`SELECT COUNT(*) c FROM history`)]);
+  await db.batch([db.prepare(`DELETE FROM customers`), db.prepare(`DELETE FROM bottles`), db.prepare(`DELETE FROM history`), db.prepare(BUMP)]);
+  const rev = await db.prepare(`SELECT v FROM meta WHERE k = 'rev'`).first('v');
   return json({ ok: true, rev, customers: n[0].results[0].c, bottles: n[1].results[0].c, history: n[2].results[0].c });
 }
 
