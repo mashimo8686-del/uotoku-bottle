@@ -29,7 +29,7 @@ GitHub とつなぐと、こちらが直すたびに自動で載ります（コ�
 6. できたら `https://uotoku-bottle-api.○○.workers.dev` の URL が出ます。末尾に `/speed` を付けて開くと速さくらべの画面です。
 
 ## 4. 値を入れる（マッシーさん、Cloudflare と Apps Script）
-Cloudflare：Workers の `uotoku-bottle-api` →「Settings」→「Variables and Secrets」→「Add」。
+Cloudflare：Workers の `uotoku-bottle-api` →「設定」（Settings）→「変数とシークレット」（Variables and Secrets）→「追加」（Add）。パソコンが楽です。
 | 名前 | 種類 | 値の場所 |
 |---|---|---|
 | LINE_LOGIN_CHANNEL_ID | Text | Apps Script のスクリプト プロパティの同じ名前の値 |
@@ -39,25 +39,22 @@ Cloudflare：Workers の `uotoku-bottle-api` →「Settings」→「Variables an
 
 Apps Script（「うお徳名古屋」アカウント）：
 1. 左の「＋」→ スクリプト → 名前を `LINEボトル同期` にして、`apps-script/LINEボトル同期.gs` を丸ごと貼って保存。
-2. 上の関数で `cfMakeKey` を選んで「実行」→ プロジェクトの設定 → スクリプト プロパティに SYNC_KEY ができるので、その値を Cloudflare の SYNC_KEY に入れる。
-3. スクリプト プロパティに `CF_URL` を足し、3. の URL を入れる。
+2. 上の関数で `cfMakeKey` を選んで「実行」（初めてのときは許可の画面が出るので、うお徳名古屋のアカウントで許可）→ プロジェクトの設定 → スクリプト プロパティに SYNC_KEY ができるので、その値を Cloudflare の SYNC_KEY に入れる。
+3. スクリプト プロパティに `CF_URL` を足し、`https://uotoku-bottle-api.mashimo8686.workers.dev` を入れる。
 4. `cfCheck` を実行 →「同期の確認OK」と出ればつながっています。
-5. `cfImportAll` を実行 → 今の台帳の写しが Cloudflare に入ります（試し用。シートは変わりません）。
 ※ ここではまだデプロイ（新しいバージョン）は要りません。トリガーも入れません。
 ※ 値はチャットに送らないでください。
 
-## 5. 試す（「反映して」のあと）
-- 公開ページに Cloudflare の URL を入れ、`cfOn: false` のまま出します。普段のお客さんは今までどおり Apps Script。
-- マッシーさんの LINE で `https://liff.line.me/2013144675-FaaTxe3R?cf=1` を開いた時だけ Cloudflare を使います（`?cf=0` で戻る）。
-- 試しの注文は Cloudflare の中だけに入り、シートには写りません。
-
-## 6. 本番に切り替える（「反映して」のあと、お店が閉まっている時間に）
-1. Apps Script で `cfImportAll` をもう一度実行（試しの記録を消して、今の台帳を入れ直す）。
-2. 公開ページを `cfOn: true` にして出す（LIFF のエンドポイント末尾を次の版に）。
-3. LINE Developers → Messaging API → Webhook URL を `https://uotoku-bottle-api.○○.workers.dev/webhook` に替えて「検証」。
-4. Apps Script で `cfSetupTrigger` を実行（5分ごとの写しが始まる）。
+## 5. 本番に切り替える（「反映して」のあと、お店が閉まっている時間に）
+作業ブランチの公開ページは、もう Cloudflare に向けてあります（cfOn: true）。
+1. Apps Script で `cfImportAll` を実行（今の台帳を Cloudflare にまるごと送る）。
+2. 「反映して」→ 公開ページ（main）に出す（Claude）。
+3. LINE Developers の LIFF のエンドポイント末尾を `?v=10` に上げる。
+4. LINE Developers → Messaging API 設定 → Webhook URL を `https://uotoku-bottle-api.mashimo8686.workers.dev/webhook` に替えて「更新」→「検証」で成功を確かめる。
+5. Apps Script で `cfSetupTrigger` を実行（5分ごとのシートへの写しが始まる）。
+6. マッシーさんの LINE で開いて、マイページ・注文・トークの返信を確かめる。
 
 ## 戻し方
 1. Apps Script で `cfSync` を実行（Cloudflare の最新をシートに写す）→ `cfStopTrigger`。
-2. 公開ページを `cfOn: false` に戻す。Webhook URL を Apps Script の URL に戻す。
+2. 公開ページ（main）を切り替え前の 41c3ad8 に戻す（Claude）。Webhook URL を Apps Script の URL に戻す。LIFF の末尾を1つ上げる。
 3. Apps Script は今のまま残しているので、そのまま動きます。
