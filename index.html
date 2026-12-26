@@ -1654,10 +1654,14 @@
   // 注文内容をお客様の発言としてトークに残す（お店からの送信ではないので通数はかかりません）
   function postToTalk(r) {
     var v = r.view, lines = [LINE_ORDER_TAG, '確認番号 ' + v.code + '（伝票No.' + v.no + '）', v.head].concat(v.lines).concat(['残り ' + mlText(r.remain) + '（水割り約' + cups(r.remain) + '杯分）', r.date, '', '▼注文・マイページはこちら', 'https://liff.line.me/' + LINE_CONFIG.liffId]);
-    if (!window.liff || !liff.isInClient()) { $('d-mail').textContent = 'この画面をスタッフへご提示ください。'; return; }
+    // トークに残せなかったときは、わけを小さく添える（原因を調べるため。例：FORBIDDEN＝トーク画面から開いていない・送信の許可がない）
+    if (!window.liff || !liff.isInClient()) { $('d-mail').textContent = 'この画面をスタッフへご提示ください。\n（LINEの外で開いているため、トークには残せませんでした）'; return; }
     liff.sendMessages([{ type: 'text', text: lines.join('\n') }]).then(function () {
       $('d-mail').textContent = 'LINEのトークに注文内容を残しました。\nお店からの返信（確認番号と残量）も届きます。';
-    }, function () { $('d-mail').textContent = 'この画面をスタッフへご提示ください。'; });
+    }, function (e) {
+      var why = String((e && (e.code || e.message)) || 'わからない').slice(0, 80);
+      $('d-mail').textContent = 'この画面をスタッフへご提示ください。\n（トークに残せませんでした：' + why + '）';
+    });
   }
   var LINE_ORDER_TAG = '【トクトクボトル ご注文】';
 
