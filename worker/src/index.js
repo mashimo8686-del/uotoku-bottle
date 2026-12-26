@@ -7,6 +7,7 @@
  *   POST /sync       … Apps Script の同期（メニュー・設定をシートから受け取り、増えた記録を返す）
  *   POST /import     … 移行のとき1回だけ。シートの台帳をまるごと受け取る（今の中身は入れ替え）
  *   GET  /           … 動いているかの確認（"ok" を返すだけ）
+ *   GET  /speed      … 速さくらべの画面（スマホで開くと、今の Apps Script とこの Cloudflare に同じ読み込みを送って時間を並べる）
  *
  * リアルボトル（staffReal…）は Apps Script のままなので、ここにはありません。
  * 値（チャネルIDやトークン）は Cloudflare の画面で入れます（wrangler.toml の説明を参照）。
@@ -49,7 +50,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
-    if (request.method === 'GET') return text('ok');
+    if (request.method === 'GET') return url.pathname === '/speed' ? speedPage() : text('ok');
     if (request.method !== 'POST') return text('', 405);
     const raw = await request.text();
     await ensureSchema(env);
@@ -582,4 +583,27 @@ function safeEqual(a, b) {
   if (a.length !== b.length) return false;
   let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
+}
+
+// ---------- 速さくらべの画面（GET /speed） ----------
+
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwRTgz0v8NdXmW5MgcCprLADhFH_sM7xIUaiwVkicxELkQt_rwvjvqbUFwz4dnSeWmkew/exec';
+
+function speedPage() {
+  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LINEボトル 速さくらべ</title><style>body{font-family:sans-serif;margin:16px;line-height:1.6}button{font-size:18px;padding:10px 20px}
+table{border-collapse:collapse;margin-top:12px}td,th{border:1px solid #ccc;padding:4px 10px;text-align:right}th{background:#f4f4f4}.big{font-size:20px;font-weight:bold}</style></head><body>
+<h2>LINEボトル 速さくらべ</h2>
+<p>今の Apps Script と Cloudflare に、同じ「メニューの読み込み」を交互に5回ずつ送って、返ってくるまでの時間を測ります。台帳には何も書きません。</p>
+<button id="go">測る</button><div id="out"></div>
+<script>
+const GAS=${JSON.stringify(GAS_URL)}, CF=location.origin+'/';
+async function one(url){const t=performance.now();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'getMenu',args:[]})});const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return Math.round(performance.now()-t);}
+const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)];};
+document.getElementById('go').onclick=async()=>{const out=document.getElementById('out');const g=[],c=[];out.innerHTML='測っています…';
+for(let i=0;i<5;i++){try{g.push(await one(GAS));}catch(e){g.push(NaN);}try{c.push(await one(CF));}catch(e){c.push(NaN);}
+out.innerHTML='<table><tr><th>回</th><th>Apps Script</th><th>Cloudflare</th></tr>'+g.map((v,k)=>'<tr><td>'+(k+1)+'</td><td>'+v+' ms</td><td>'+(c[k]??'')+' ms</td></tr>').join('')+'</table>';}
+out.innerHTML+='<p class="big">まん中の値：Apps Script '+med(g)+' ms ／ Cloudflare '+med(c)+' ms</p><p>1回目はしばらく使っていないと遅く出ます（どちらも）。</p>';};
+</script></body></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
