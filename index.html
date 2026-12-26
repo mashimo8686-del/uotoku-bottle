@@ -730,8 +730,8 @@
   // Cloudflare 版の API（お客さんの画面の処理）。リアルボトル（staffReal…）は今までどおり Apps Script。
   //   cfUrl  … Cloudflare の URL（空なら使わない）
   //   cfOn   … true で全員 Cloudflare。false のときは、URL に cf=1 を付けて開いた人だけ Cloudflare（試し用）、cf=0 で戻る
-  LINE_CONFIG.cfUrl = LINE_CONFIG.cfUrl || '';
-  LINE_CONFIG.cfOn = !!LINE_CONFIG.cfOn;
+  LINE_CONFIG.cfUrl = LINE_CONFIG.cfUrl || 'https://uotoku-bottle-api.mashimo8686.workers.dev';
+  LINE_CONFIG.cfOn = LINE_CONFIG.cfOn !== false; // 2026-12-26 Cloudflare に切り替え。Apps Script に戻すときは false
   var USE_CF = (function () {
     if (!LINE_CONFIG.cfUrl) return false;
     var h = String(location.href), f = null;
