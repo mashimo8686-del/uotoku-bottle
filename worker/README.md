@@ -25,7 +25,7 @@ GitHub とつなぐと、こちらが直すたびに自動で載ります（コ�
    - ルートディレクトリ（Root directory / Path）：`worker`
    - ブランチ（Git branch）が選べたら：`claude/project-thread-6iwl7e`
 4. 「保存してデプロイ」（Save and Deploy）。
-5. ブランチを選ぶ欄が無くて失敗したら：できた Worker の「設定」→「ビルド」で Git ブランチを `claude/project-thread-6iwl7e`、ルートディレクトリを `worker` にして保存 →「デプロイ」画面でもう一度ビルド。
+5. 作成画面にブランチ欄は無いので、最初のビルドは main で失敗します（12/26 確認）。そのときは：できた Worker の「設定」→「ビルド」で Git ブランチを `claude/project-thread-6iwl7e`、ルートディレクトリを `worker` にして保存 →「デプロイ」画面でもう一度ビルド。
 6. できたら `https://uotoku-bottle-api.○○.workers.dev` の URL が出ます。末尾に `/speed` を付けて開くと速さくらべの画面です。
 
 ## 4. 値を入れる（マッシーさん、Cloudflare と Apps Script）
