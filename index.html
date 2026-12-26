@@ -865,10 +865,20 @@
       r[fn].apply(r, args);
     });
   }
+  // 裏で呼ぶ（「通信中…」を出さない）。写真を後から読むときに使う
+  function quietCall(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (state.preview) return Promise.reject(new Error('見本の画面なので、送信はしません。'));
+    if (IS_LINE) return lineCall(fn, args, true);
+    return new Promise(function (resolve, reject) {
+      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      r[fn].apply(r, args);
+    });
+  }
   // LINE の中では Apps Script を API として呼ぶ（Content-Type を text/plain にして余計な確認通信を避ける）
-  function lineCall(fn, args) {
-    var done = function () { if (!state.booting) $('spin').classList.add('hidden'); }; // 起動中は、画面が出るまで読み込み案内を出したままにする
-    var url = USE_CF && fn.indexOf('staffReal') !== 0 ? LINE_CONFIG.cfUrl : LINE_CONFIG.apiUrl;
+  function lineCall(fn, args, quiet) {
+    var done = function () { if (!state.booting && !quiet) $('spin').classList.add('hidden'); }; // 起動中は、画面が出るまで読み込み案内を出したままにする
+    var url = USE_CF && fn.indexOf('staffReal') !== 0 ? LINE_CONFIG.cfUrl : LINE_CONFIG.apiUrl; // リアルボトルはいつも Apps Script
     return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
       .then(function (res) { return res.json(); })
       .then(function (j) { done(); if (j.error) throw new Error(j.error); return j.ok; },
@@ -1312,10 +1322,28 @@
     { id: 'RB-013', name: 'ひかり物産 山田', yomi: 'ひかりぶっさん やまだ', kind: '二階堂', shelf: '1880／1881', note: '上に「(1200) ひかり物産」の書き込み札が2枚（ひかり物産…／山田 1881）', status: 'キープ中' }
   ];
   function hira(s) { return String(s || '').trim().replace(/[\uff01-\uff5e]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
-  function realHit(r, q) { q = hira(q); return !!q && (hira(r.yomi).indexOf(q) === 0 || hira(r.name).indexOf(q) === 0); }
-  // REAL_EG は ?look= の見本画面だけで使う見本データ。本番の一覧は Apps Script（シート「リアルボトル」）から読む
-  state.realHits = {}; state.realCache = {};
-  function realById(id) { return (state.preview ? REAL_EG : []).concat(Object.keys(state.realHits).map(function (k) { return state.realHits[k]; })).filter(function (r) { return r.id === id; })[0]; }
+  // 比べるための形にそろえる（Apps Script の realNorm_ と同じ）：空白を取り、半角カナ→全角、全角英数→半角、大文字→小文字、カタカナ→ひらがな
+  function realNorm(s) {
+    s = String(s == null ? '' : s); if (s.normalize) s = s.normalize('NFKC');
+    return s.replace(/[\s　]+/g, '').replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); })
+      .toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+  }
+  // 連名の札用：よみ・名前をスペースや「、」「・」で区切って1人ずつに（Apps Script の realParts_ と同じ）
+  function realParts(s) { return String(s == null ? '' : s).split(/[\s　、,，・]+/).map(realNorm).filter(String); }
+  // 入れた文字で始まるか（漢字の名前はよみで、英字の名前は名前そのもので。連名はひとりずつ）
+  function realHit(r, q) {
+    q = realNorm(q); if (!q) return false;
+    var parts = realParts(r.yomi).concat(realParts(r.name), [realNorm(r.yomi), realNorm(r.name)]);
+    return parts.some(function (p) { return p && p.indexOf(q) === 0; });
+  }
+  function realFind(list, q) {
+    return list.filter(function (r) { return realHit(r, q); })
+      .sort(function (a, b) { return realNorm(a.yomi || a.name).localeCompare(realNorm(b.yomi || b.name), 'ja'); });
+  }
+  // REAL_EG は ?look= の見本画面だけで使う見本データ。本番の一覧は Apps Script（シート「リアルボトル」）から
+  // 合言葉が通ったときに1回だけ読み（写真なし）、文字での絞り込みはスマホの中でする。小さい写真は画面に出た分だけ後から読む
+  state.realHits = {}; state.realCache = {}; state.realList = null; state.realThumb = {}; state.realBig = {};
+  function realById(id) { return (state.preview ? REAL_EG : (state.realList || [])).concat(Object.keys(state.realHits).map(function (k) { return state.realHits[k]; })).filter(function (r) { return r.id === id; })[0]; }
   function realKind(r) { return r.brand || r.kind || ''; }
   // メモの中の写真番号（「(IMG_3947=黒霧島、IMG_3952=二階堂)」など）はお店の画面には出さない
   function realMemo(m) {
@@ -1328,9 +1356,10 @@
     return String(n || '').split(/([\s・]+)/).map(function (p) { return p && !/^[\s・]+$/.test(p) && p.length <= 8 ? '<span class="nw">' + esc(p) + '</span>' : esc(p); }).join('');
   }
   function realPhoto(r, lg, src) {
-    src = src || r.thumb;
-    if (src) return '<div class="rphoto' + (lg ? ' lg' : '') + '"><img class="real" src="' + esc(src) + '" alt=""></div>';
-    return '<div class="rphoto' + (lg ? ' lg' : '') + '">' + (lg && state.preview ? '<span class="ph-eg">写真の見本</span>' : '') + bottleSvg(realKind(r)) + '<span class="fuda">' + esc(r.name) + '</span></div>';
+    src = src || state.realThumb[r.id] || r.thumb;
+    var open = '<div class="rphoto' + (lg ? ' lg' : '') + '" data-rid="' + esc(r.id) + '">';
+    if (src) return open + '<img class="real" src="' + esc(src) + '" alt=""></div>';
+    return open + (lg && state.preview ? '<span class="ph-eg">写真の見本</span>' : '') + bottleSvg(realKind(r)) + '<span class="fuda">' + esc(r.name) + '</span></div>';
   }
   function shelfBadge(r, lg) {
     var parts = String(r.shelf || '-').split(/\s*[\/／]\s*/).filter(Boolean);
@@ -1346,14 +1375,26 @@
     var w = $('sp-word').value.trim();
     if (!w) return msg('sp-msg', '合言葉を入れてください。');
     if (state.preview) { state.staffReal = true; return openReal(); } // 見本：何を入れても開く
-    call('staffRealLogin', w).then(function (r) { state.staffRealToken = r.token; openReal(); }, function (e) { msg('sp-msg', errText(e)); });
+    call('staffRealLogin', w).then(function (r) {
+      state.staffRealToken = r.token;
+      state.realList = Array.isArray(r.list) ? r.list : null; // 一覧（写真なし）はここで1回だけ
+      state.realOld = !state.realList; // 前の Apps Script のとき（一覧を返さない）は、1文字ずつ聞く形で動く
+      openReal();
+    }, function (e) { msg('sp-msg', errText(e)); });
   }
   function realExpired(e) {
     if (errText(e).indexOf('REAL_EXPIRED') < 0) return false;
-    state.staffRealToken = null; openStaffPass(); msg('sp-msg', 'もう一度、合言葉を入れてください。', 'info');
+    state.staffRealToken = null; state.realList = null; openStaffPass(); msg('sp-msg', 'もう一度、合言葉を入れてください。', 'info');
     return true;
   }
-  function openReal() { $('r-q').value = ''; renderReal(); show('v-real'); }
+  function openReal() {
+    $('r-q').value = ''; renderReal(); show('v-real');
+    if (state.preview || state.realList || state.realOld || !state.staffRealToken) return;
+    // 入館証は残っているのに一覧を持っていないとき（画面を開き直したあとなど）は、一覧だけ読み直す
+    call('staffRealList', state.staffRealToken).then(function (list) {
+      state.realList = Array.isArray(list) ? list : null; renderReal();
+    }, function (e) { realExpired(e); });
+  }
   function realRows(list) {
     return list.length ? list.map(function (r) {
       return '<button type="button" class="rb" onclick="pickReal(\'' + esc(r.id) + '\')">' + realPhoto(r) +
@@ -1365,12 +1406,14 @@
     var q = $('r-q').value.trim();
     clearTimeout(realTimer);
     if (!q) { $('r-list').innerHTML = ''; return; }
-    if (state.preview) {
-      // 漢字の名前は「よみ」で、アルファベットの名前は名前そのもので引く。並びは名前順
-      var hits = REAL_EG.filter(function (r) { return realHit(r, q); }).sort(function (a, b) { return hira(a.yomi || a.name).localeCompare(hira(b.yomi || b.name), 'ja'); });
+    if (state.preview || state.realList) {
+      // スマホの中で絞り込むので、通信を待たずにすぐ出る。漢字の名前は「よみ」で、英字の名前は名前そのもので。並びは名前順
+      var hits = realFind(state.preview ? REAL_EG : state.realList, q);
       $('r-list').innerHTML = realRows(hits);
+      if (!state.preview) realThumbs(hits);
       return;
     }
+    // （前の Apps Script のときだけ）1文字ずつ Apps Script に聞く
     var key = hira(q);
     if (state.realCache[key]) { $('r-list').innerHTML = realRows(state.realCache[key]); return; }
     $('r-list').innerHTML = '<p class="muted" style="text-align:center;margin:8px 0 0">さがしています…</p>';
@@ -1382,6 +1425,32 @@
       }, function (e) { if (!realExpired(e)) $('r-list').innerHTML = '<div class="msg err">' + esc(errText(e)) + '</div>'; });
     }, 350);
   }
+  // 小さい写真：画面に出ているボトルの分を、12本ずつ・同時に3つまで裏で読む。読めたものから差し替える
+  state.realQ = []; state.realBusy = 0; state.realAsked = {};
+  function realThumbs(hits) {
+    state.realQ = hits.filter(function (r) { return r.ph && state.realThumb[r.id] == null && !state.realAsked[r.id]; }).map(function (r) { return r.id; });
+    realPump();
+  }
+  function realPump() {
+    while (state.realBusy < 3 && state.realQ.length) {
+      var ids = state.realQ.splice(0, 12);
+      ids.forEach(function (id) { state.realAsked[id] = true; });
+      state.realBusy++;
+      quietCall('staffRealThumbs', state.staffRealToken, ids).then(function (got) {
+        Object.keys(got || {}).forEach(function (id) { state.realThumb[id] = got[id] || ''; if (got[id]) realSwap(id); });
+      }, function (e) { realExpired(e); }).then(function () {
+        ids.forEach(function (id) { delete state.realAsked[id]; if (state.realThumb[id] == null) state.realThumb[id] = ''; });
+        state.realBusy--; realPump();
+      });
+    }
+  }
+  function realSwap(id) {
+    var r = realById(id); if (!r) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#r-list .rphoto'), function (el) {
+      if (el.getAttribute('data-rid') === id) el.outerHTML = realPhoto(r);
+    });
+    if (state.realPick === r && !state.realBig[id] && state.realThumb[id]) $('rp-photo').innerHTML = realPhoto(r, true);
+  }
   function pickReal(id) {
     var r = realById(id); if (!r) return;
     state.realPick = r;
@@ -1390,10 +1459,13 @@
     $('rp-sub').textContent = realNote(r);
     $('rp-shelf').innerHTML = shelfBadge(r, true);
     show('v-real-pick');
-    if (state.preview || !r.thumb) return;
-    // 大きい写真は開いてから読む（それまでは小さい写真）
-    call('staffRealPhoto', state.staffRealToken, id).then(function (full) {
-      if (full.photo && state.realPick === r) $('rp-photo').innerHTML = realPhoto(r, true, full.photo);
+    if (state.preview || !(r.ph || r.thumb)) return;
+    if (state.realBig[id]) { $('rp-photo').innerHTML = realPhoto(r, true, state.realBig[id]); return; }
+    // 大きい写真は開いてから裏で読む（それまでは小さい写真）。一度見た写真は覚えておく
+    quietCall('staffRealPhoto', state.staffRealToken, id).then(function (full) {
+      if (!full.photo) return;
+      state.realBig[id] = full.photo;
+      if (state.realPick === r) $('rp-photo').innerHTML = realPhoto(r, true, full.photo);
     }, function (e) { realExpired(e); });
   }
   // ---- リアルボトルの新規（お客さんの申込書を撮って、台帳に1行足す）----
@@ -1493,7 +1565,10 @@
     var form = { name: name, yomi: yomi, brand: brand, memo: memo };
     if (state.preview) return rfShowAdded({ id: rf.next.id, shelf: rf.next.shelf, name: name, brand: brand });
     call('staffRealAddForm', state.staffRealToken, rf.uploadId, form).then(function (res) {
-      rf.added = true; state.realCache = {}; rfShowAdded(res);
+      rf.added = true; state.realCache = {};
+      // 足したボトルは、読み直さずにスマホの中の一覧にも入れる（すぐ探せるように）
+      if (state.realList) state.realList.push({ id: String(res.id), name: res.name, yomi: res.yomi || yomi, brand: res.brand, shelf: String(res.shelf), memo: memo, status: 'キープ中' });
+      rfShowAdded(res);
     }, function (e) { if (!realExpired(e)) msg('rc-msg', errText(e)); });
   }
   function rfShowAdded(res) {
